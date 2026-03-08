@@ -1,7 +1,6 @@
 <div align="center">
 
-
-<img src="https://github.com/user-attachments/assets/97fb6b18-e961-49e5-90b3-ffaf9f0aea2a" alt="Compact Ores Port" width="150">
+<img src="https://github.com/user-attachments/assets/97fb6b18-e961-49e5-90b3-ffaf9f0aea2a" alt="Compact Ores Port" width="200">
 
 # Compact Ores Port
 
@@ -12,7 +11,6 @@ Port of [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores
 <br>
 
 [![CurseForge Downloads](https://img.shields.io/curseforge/dt/1475176?style=for-the-badge&logo=curseforge&logoColor=white&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
-[![Modrinth Downloads](https://img.shields.io/modrinth/dt/compact-ores-port?style=for-the-badge&logo=modrinth&logoColor=white&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/compact-ores-port)
 [![GitHub Stars](https://img.shields.io/github/stars/Xanixsl/Compact-Ores-Port?style=for-the-badge&logo=github&color=181717)](https://github.com/Xanixsl/Compact-Ores-Port)
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.19.2--1.21.11-62B47A?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgMmgxNnYyMEg0eiIgZmlsbD0iIzVkOGEzMCIvPjwvc3ZnPg==)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
@@ -37,6 +35,8 @@ Port of [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores
 **Compact Ores Port** adds rare **compact ore** variants that drop **3–5× more resources** when mined. They generate naturally alongside normal ores and have unique auto-generated textures with a visible overlay pattern.
 
 Works with **vanilla and modded ores** from any mod — the mod auto-discovers them. Available for both **Forge** and **Fabric** on **7 Minecraft versions** (14 builds total).
+
+> 🔜 **Coming soon**: NeoForge support is being planned — the port author may begin NeoForge development in the near future.
 
 <details>
 <summary><b>🔬 How It Works</b></summary>
@@ -115,7 +115,7 @@ Works out-of-the-box with ores from:
 ### ⚒️ Forge / NeoForge
 
 1. Install **Forge** (1.19–1.20) or **NeoForge** (1.21+)
-2. Download `-forge.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** or **[Modrinth](https://modrinth.com/mod/compact-ores-port)**
+2. Download `-forge.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 3. Drop the JAR into `.minecraft/mods/`
 4. Play!
 
@@ -127,7 +127,7 @@ Works out-of-the-box with ores from:
 1. Install [Fabric Loader](https://fabricmc.net/) (0.15+)
 2. Install [Fabric API](https://modrinth.com/mod/fabric-api) *(required)*
 3. Install [Mod Menu](https://modrinth.com/mod/modmenu) *(optional, for config GUI)*
-4. Download `-fabric.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** or **[Modrinth](https://modrinth.com/mod/compact-ores-port)**
+4. Download `-fabric.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 5. Drop the JAR into `.minecraft/mods/`
 
 </td>
@@ -288,7 +288,6 @@ Compact-Ores-Port/
 ### 🔗 Links
 
 [![CurseForge](https://img.shields.io/badge/CurseForge-Download-F16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
-[![Modrinth](https://img.shields.io/badge/Modrinth-Download-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/mod/compact-ores-port)
 [![GitHub](https://img.shields.io/badge/GitHub-Source-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Xanixsl/Compact-Ores-Port)
 
 </div>

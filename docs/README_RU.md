@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://media.forgecdn.net/avatars/thumbnails/1700/427/256/256/63907981811850257.png" alt="Compact Ores Port" width="150">
+<img src="https://github.com/user-attachments/assets/97fb6b18-e961-49e5-90b3-ffaf9f0aea2a" alt="Compact Ores Port" width="200">
 
 # Compact Ores Port
 
@@ -11,7 +11,6 @@
 <br>
 
 [![CurseForge](https://img.shields.io/curseforge/dt/1475176?style=for-the-badge&logo=curseforge&logoColor=white&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
-[![Modrinth](https://img.shields.io/modrinth/dt/compact-ores-port?style=for-the-badge&logo=modrinth&logoColor=white&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/compact-ores-port)
 [![GitHub Stars](https://img.shields.io/github/stars/Xanixsl/Compact-Ores-Port?style=for-the-badge&logo=github&color=181717)](https://github.com/Xanixsl/Compact-Ores-Port)
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.19.2--1.21.11-62B47A?style=for-the-badge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
@@ -34,6 +33,8 @@
 **Compact Ores Port** добавляет редкие **компактные руды**, которые дают **в 3–5 раз больше ресурсов** при добыче. Они генерируются рядом с обычными рудами и имеют уникальные автоматически созданные текстуры.
 
 Работает с **ванильными и модовыми рудами** — мод обнаруживает их автоматически. Доступен для **Forge** и **Fabric** на **7 версиях Minecraft** (14 сборок).
+
+> 🔜 **Скоро**: планируется поддержка NeoForge — автор порта может приступить к разработке в ближайшее время.
 
 <details>
 <summary><b>🔬 Как это работает</b></summary>
@@ -110,7 +111,7 @@
 ### ⚒️ Forge / NeoForge
 
 1. Установите **Forge** (1.19–1.20) или **NeoForge** (1.21+)
-2. Скачайте `-forge.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** или **[Modrinth](https://modrinth.com/mod/compact-ores-port)**
+2. Скачайте `-forge.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 3. Положите JAR в `.minecraft/mods/`
 4. Играйте!
 
@@ -122,7 +123,7 @@
 1. Установите [Fabric Loader](https://fabricmc.net/) (0.15+)
 2. Установите [Fabric API](https://modrinth.com/mod/fabric-api) *(обязательно)*
 3. Установите [Mod Menu](https://modrinth.com/mod/modmenu) *(опционально, для GUI настроек)*
-4. Скачайте `-fabric.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** или **[Modrinth](https://modrinth.com/mod/compact-ores-port)**
+4. Скачайте `-fabric.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 5. Положите JAR в `.minecraft/mods/`
 
 </td>
@@ -283,7 +284,6 @@ Compact-Ores-Port/
 ### 🔗 Ссылки
 
 [![CurseForge](https://img.shields.io/badge/CurseForge-Скачать-F16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
-[![Modrinth](https://img.shields.io/badge/Modrinth-Скачать-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/mod/compact-ores-port)
 [![GitHub](https://img.shields.io/badge/GitHub-Исходники-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Xanixsl/Compact-Ores-Port)
 
 </div>
