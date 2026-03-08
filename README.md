@@ -20,7 +20,9 @@ Port of [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores
 
 [![Profile Views](https://komarev.com/ghpvc/?username=Xanixsl-Compact-Ores-Port&label=Repo+Views&color=0969da&style=flat-square)](https://github.com/Xanixsl/Compact-Ores-Port)
 
-**[![Русская версия](https://img.shields.io/badge/-Русская_версия-white?style=flat-square&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5IDYiPjxyZWN0IHdpZHRoPSI5IiBoZWlnaHQ9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB5PSIyIiB3aWR0aD0iOSIgaGVpZ2h0PSIyIiBmaWxsPSIjMDA1MkI0Ii8+PHJlY3QgeT0iNCIgd2lkdGg9IjkiIGhlaWdodD0iMiIgZmlsbD0iI0QwMjAyOCIvPjwvc3ZnPg==)](docs/README_RU.md)** · **[📥 Download](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Report Bug](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
+[![Русская версия](https://img.shields.io/badge/-Русская_версия-white?style=flat-square&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5IDYiPjxyZWN0IHdpZHRoPSI5IiBoZWlnaHQ9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB5PSIyIiB3aWR0aD0iOSIgaGVpZ2h0PSIyIiBmaWxsPSIjMDA1MkI0Ii8+PHJlY3QgeT0iNCIgd2lkdGg9IjkiIGhlaWdodD0iMiIgZmlsbD0iI0QwMjAyOCIvPjwvc3ZnPg==)](docs/README_RU.md)
+[![Download](https://img.shields.io/badge/📥_Download-F16436?style=flat-square)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![Report Bug](https://img.shields.io/badge/🐛_Report_Bug-D32F2F?style=flat-square)](https://github.com/Xanixsl/Compact-Ores-Port/issues)
 
 </div>
 
