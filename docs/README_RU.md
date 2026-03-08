@@ -141,20 +141,43 @@
 
 ## 🖼️ Галерея
 
+> Нажмите чтобы раскрыть каждый скриншот
+
+<details>
+<summary><b>🌍 1/4 — Компактные руды в мире</b></summary>
+<br>
 <p align="center">
-  <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Компактные руды в мире" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1568/187/nvidia_overlay_zkbio5wc91-png.png" alt="Мод меню" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Компактные руды в мире" width="90%">
 </p>
+<p align="center"><em>Компактные руды генерируются естественным образом рядом с обычными</em></p>
+</details>
+
+<details>
+<summary><b>⚙️ 2/4 — Мод меню — доступ к настройкам</b></summary>
+<br>
 <p align="center">
-  <em>Компактные руды в мире</em> &nbsp; | &nbsp; <em>Мод меню — доступ к настройкам</em>
+  <img src="https://media.forgecdn.net/attachments/1568/187/nvidia_overlay_zkbio5wc91-png.png" alt="Мод меню" width="90%">
 </p>
+<p align="center"><em>Полный GUI настроек через Mod Menu — глобальные параметры и список руд</em></p>
+</details>
+
+<details>
+<summary><b>🔍 3/4 — Браузер руд</b></summary>
+<br>
 <p align="center">
-  <img src="https://media.forgecdn.net/attachments/1568/188/nvidia_overlay_btafev0id2-png.png" alt="Браузер руд" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1568/189/nvidia_overlay_yetlzij4pj-png.png" alt="Конфигурация руд" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1568/188/nvidia_overlay_btafev0id2-png.png" alt="Браузер руд" width="90%">
 </p>
+<p align="center"><em>Просмотр всех зарегистрированных руд — добавьте любой блок из любого мода одним кликом</em></p>
+</details>
+
+<details>
+<summary><b>🛠️ 4/4 — Конфигурация руд</b></summary>
+<br>
 <p align="center">
-  <em>Браузер руд — добавь любой блок как компактную руду</em> &nbsp; | &nbsp; <em>Конфигурация руд — настройка каждой руды</em>
+  <img src="https://media.forgecdn.net/attachments/1568/189/nvidia_overlay_yetlzij4pj-png.png" alt="Конфигурация руд" width="90%">
 </p>
+<p align="center"><em>Настройка каждой руды — вкл/выкл, множитель и вероятность спавна</em></p>
+</details>
 
 ---
 

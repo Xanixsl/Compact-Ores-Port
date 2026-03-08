@@ -145,20 +145,43 @@ Works out-of-the-box with ores from:
 
 ## 🖼️ Gallery
 
+> Click to expand each screenshot
+
+<details>
+<summary><b>🌍 1/4 — Compact Ores in the World</b></summary>
+<br>
 <p align="center">
-  <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Compact Ores in World" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1568/187/nvidia_overlay_zkbio5wc91-png.png" alt="Mod Menu" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Compact Ores in World" width="90%">
 </p>
+<p align="center"><em>Compact ore variants generate naturally alongside regular ores</em></p>
+</details>
+
+<details>
+<summary><b>⚙️ 2/4 — Mod Menu — Config Access</b></summary>
+<br>
 <p align="center">
-  <em>Compact ores in the world</em> &nbsp; | &nbsp; <em>Mod Menu — config access</em>
+  <img src="https://media.forgecdn.net/attachments/1568/187/nvidia_overlay_zkbio5wc91-png.png" alt="Mod Menu" width="90%">
 </p>
+<p align="center"><em>Full configuration GUI accessible through Mod Menu — global settings and per-ore list</em></p>
+</details>
+
+<details>
+<summary><b>🔍 3/4 — Ore Browser</b></summary>
+<br>
 <p align="center">
-  <img src="https://media.forgecdn.net/attachments/1568/188/nvidia_overlay_btafev0id2-png.png" alt="Ore Browser" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1568/189/nvidia_overlay_yetlzij4pj-png.png" alt="Ore Configuration" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1568/188/nvidia_overlay_btafev0id2-png.png" alt="Ore Browser" width="90%">
 </p>
+<p align="center"><em>Browse all registered ores — add any block from any mod as a compact ore with one click</em></p>
+</details>
+
+<details>
+<summary><b>🛠️ 4/4 — Ore Configuration</b></summary>
+<br>
 <p align="center">
-  <em>Ore Browser — add any block as compact ore</em> &nbsp; | &nbsp; <em>Ore Configuration — per-ore settings</em>
+  <img src="https://media.forgecdn.net/attachments/1568/189/nvidia_overlay_yetlzij4pj-png.png" alt="Ore Configuration" width="90%">
 </p>
+<p align="center"><em>Per-ore settings — toggle on/off, set custom multiplier and spawn rate</em></p>
+</details>
 
 ---
 
