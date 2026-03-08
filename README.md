@@ -14,26 +14,32 @@ Port of [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores
 [![GitHub Stars](https://img.shields.io/github/stars/Xanixsl/Compact-Ores-Port?style=for-the-badge&logo=github&color=181717)](https://github.com/Xanixsl/Compact-Ores-Port)
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.19.2--1.21.11-62B47A?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgMmgxNnYyMEg0eiIgZmlsbD0iIzVkOGEzMCIvPjwvc3ZnPg==)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
-[![Forge](https://img.shields.io/badge/Forge-Supported-E04E14?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgNGgxNnYxNkg0eiIgZmlsbD0iI0UwNEUxNCIvPjwvc3ZnPg==)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
-[![Fabric](https://img.shields.io/badge/Fabric-Supported-DBD0B4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgNGgxNnYxNkg0eiIgZmlsbD0iI0RCRDBCNCIvPjwvc3ZnPg==)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![Forge](https://img.shields.io/badge/Forge-Supported-E04E14?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgNGgxNnYxNkg0eiIgZmlsbD0iI0UwNEUxNCIvPjwvc3ZnPg==)](https://files.minecraftforge.net/)
+[![Fabric](https://img.shields.io/badge/Fabric-Supported-DBD0B4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgNGgxNnYxNkg0eiIgZmlsbD0iI0RCRDBCNCIvPjwvc3ZnPg==)](https://fabricmc.net/use/installer/)
 [![License](https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge)](docs/LICENSE)
 
 [![Profile Views](https://komarev.com/ghpvc/?username=Xanixsl-Compact-Ores-Port&label=Repo+Views&color=0969da&style=flat-square)](https://github.com/Xanixsl/Compact-Ores-Port)
 
-**[🇷🇺 Русская версия](docs/README_RU.md)** · **[📥 Download](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Report Bug](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
+**[![Русская версия](https://img.shields.io/badge/-Русская_версия-white?style=flat-square&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5IDYiPjxyZWN0IHdpZHRoPSI5IiBoZWlnaHQ9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB5PSIyIiB3aWR0aD0iOSIgaGVpZ2h0PSIyIiBmaWxsPSIjMDA1MkI0Ii8+PHJlY3QgeT0iNCIgd2lkdGg9IjkiIGhlaWdodD0iMiIgZmlsbD0iI0QwMjAyOCIvPjwvc3ZnPg==)](docs/README_RU.md)** · **[📥 Download](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Report Bug](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
 
 </div>
 
 ---
 
-## 📑 Navigation
+## 📑 Table of Contents
 
-| Section | Section | Section |
-| :--- | :--- | :--- |
-| [📖 Description](#-description) | [✨ Features](#-features) | [📂 Supported Versions](#-supported-versions) |
-| [📥 Installation](#-installation) | [🖼️ Gallery](#%EF%B8%8F-gallery) | [🔧 Configuration](#-configuration) |
-| [💡 Tips](#-tips) | [❓ FAQ](#-faq) | [🏗️ Building from Source](#%EF%B8%8F-building-from-source) |
-| [📁 Project Structure](#-project-structure) | [💖 Support the Project](#-support-the-project) | [📚 Documentation](#-documentation) |
+- [📖 Description](#-description)
+- [✨ Features](#-features)
+- [📂 Supported Versions](#-supported-versions)
+- [📥 Installation](#-installation)
+- [🖼️ Gallery](#%EF%B8%8F-gallery)
+- [🔧 Configuration](#-configuration)
+- [💡 Tips](#-tips)
+- [❓ FAQ](#-faq)
+- [🏗️ Building from Source](#%EF%B8%8F-building-from-source)
+- [📁 Project Structure](#-project-structure)
+- [📚 Documentation](#-documentation)
+- [💖 Support the Project](#-support-the-project)
 
 ---
 
@@ -121,8 +127,8 @@ Works out-of-the-box with ores from:
 
 ### ⚒️ Forge / NeoForge
 
-1. Install **Forge** (1.19–1.20) or **NeoForge** (1.21+)
-2. Download `-forge.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
+1. Download and install [**Forge**](https://files.minecraftforge.net/) (MC 1.19-1.20) or [**NeoForge**](https://neoforged.net/) (MC 1.21+)
+2. Download the `-forge.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 3. Drop the JAR into `.minecraft/mods/`
 4. Play!
 
@@ -131,10 +137,10 @@ Works out-of-the-box with ores from:
 
 ### 🧵 Fabric
 
-1. Install [Fabric Loader](https://fabricmc.net/) (0.15+)
-2. Install [Fabric API](https://modrinth.com/mod/fabric-api) *(required)*
-3. Install [Mod Menu](https://modrinth.com/mod/modmenu) *(optional, for config GUI)*
-4. Download `-fabric.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
+1. Download and install [**Fabric Loader**](https://fabricmc.net/use/installer/) (0.15+)
+2. Install [**Fabric API**](https://modrinth.com/mod/fabric-api) *(required)*
+3. Install [**Mod Menu**](https://modrinth.com/mod/modmenu) *(optional, for config GUI)*
+4. Download the `-fabric.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 5. Drop the JAR into `.minecraft/mods/`
 
 </td>
@@ -303,10 +309,13 @@ Compact-Ores-Port/
 ├── .gitignore
 │
 ├── docs/
-│   ├── README_RU.md         # 🇷🇺 Русская документация
-│   ├── CHANGELOG.md
-│   ├── BUILDING.md
-│   ├── CONTRIBUTING.md
+│   ├── README_RU.md         # Russian documentation
+│   ├── CHANGELOG.md          # English changelog
+│   ├── CHANGELOG_RU.md       # Russian changelog
+│   ├── BUILDING.md           # English build guide
+│   ├── BUILDING_RU.md        # Russian build guide
+│   ├── CONTRIBUTING.md       # English contributing guide
+│   ├── CONTRIBUTING_RU.md    # Russian contributing guide
 │   └── LICENSE
 │
 ├── Forge/                   # ⚒️ All Forge/NeoForge versions
@@ -337,7 +346,7 @@ Compact-Ores-Port/
 
 ### 📚 Documentation
 
-[Russian README](docs/README_RU.md) · [Changelog](docs/CHANGELOG.md) · [Building](docs/BUILDING.md) · [Contributing](docs/CONTRIBUTING.md) · [License](docs/LICENSE)
+[Russian README](docs/README_RU.md) · [Changelog](docs/CHANGELOG.md) · [История изменений](docs/CHANGELOG_RU.md) · [Building](docs/BUILDING.md) · [Сборка](docs/BUILDING_RU.md) · [Contributing](docs/CONTRIBUTING.md) · [Участие](docs/CONTRIBUTING_RU.md) · [License](docs/LICENSE)
 
 </div>
 

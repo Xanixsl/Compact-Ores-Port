@@ -14,24 +14,30 @@
 [![GitHub Stars](https://img.shields.io/github/stars/Xanixsl/Compact-Ores-Port?style=for-the-badge&logo=github&color=181717)](https://github.com/Xanixsl/Compact-Ores-Port)
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.19.2--1.21.11-62B47A?style=for-the-badge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
-[![Forge](https://img.shields.io/badge/Forge-Поддерживается-E04E14?style=for-the-badge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
-[![Fabric](https://img.shields.io/badge/Fabric-Поддерживается-DBD0B4?style=for-the-badge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![Forge](https://img.shields.io/badge/Forge-Поддерживается-E04E14?style=for-the-badge)](https://files.minecraftforge.net/)
+[![Fabric](https://img.shields.io/badge/Fabric-Поддерживается-DBD0B4?style=for-the-badge)](https://fabricmc.net/use/installer/)
 [![Лицензия](https://img.shields.io/badge/Лицензия-MIT-3DA639?style=for-the-badge)](LICENSE)
 
-**[🇬🇧 English](../README.md)** · **[📥 Скачать](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Баг-репорт](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
+**[![English version](https://img.shields.io/badge/-English_version-white?style=flat-square&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MCAzMCI+PHJlY3Qgd2lkdGg9IjYwIiBoZWlnaHQ9IjMwIiBmaWxsPSIjMDEyMTY5Ii8+PHBhdGggZD0iTTAsMEw2MCwzME0wLDMwTDYwLDAiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2Ii8+PHBhdGggZD0iTTAsMEw2MCwzME0wLDMwTDYwLDAiIHN0cm9rZT0iI0M4MTAyRSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTMwLDBWMzBNMCwxNUg2MCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIi8+PHBhdGggZD0iTTMwLDBWMzBNMCwxNUg2MCIgc3Ryb2tlPSIjQzgxMDJFIiBzdHJva2Utd2lkdGg9IjYiLz48L3N2Zz4=)](../README.md)** · **[📥 Скачать](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Баг-репорт](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
 
 </div>
 
 ---
 
-## 📑 Навигация
+## 📑 Содержание
 
-| Раздел | Раздел | Раздел |
-| :--- | :--- | :--- |
-| [📖 Описание](#-описание) | [✨ Особенности](#-особенности) | [📂 Поддерживаемые версии](#-поддерживаемые-версии) |
-| [📥 Установка](#-установка) | [🖼️ Галерея](#%EF%B8%8F-галерея) | [🔧 Настройки](#-настройки) |
-| [💡 Советы](#-советы) | [❓ FAQ](#-faq) | [🏗️ Сборка из исходников](#%EF%B8%8F-сборка-из-исходников) |
-| [📁 Структура проекта](#-структура-проекта) | [💖 Поддержать проект](#-поддержать-проект) | [📚 Документация](#-документация) |
+- [📖 Описание](#-описание)
+- [✨ Особенности](#-особенности)
+- [📂 Поддерживаемые версии](#-поддерживаемые-версии)
+- [📥 Установка](#-установка)
+- [🖼️ Галерея](#%EF%B8%8F-галерея)
+- [🔧 Настройки](#-настройки)
+- [💡 Советы](#-советы)
+- [❓ FAQ](#-faq)
+- [🏗️ Сборка из исходников](#%EF%B8%8F-сборка-из-исходников)
+- [📁 Структура проекта](#-структура-проекта)
+- [📚 Документация](#-документация)
+- [💖 Поддержать проект](#-поддержать-проект)
 
 ---
 
@@ -117,7 +123,7 @@
 
 ### ⚒️ Forge / NeoForge
 
-1. Установите **Forge** (1.19–1.20) или **NeoForge** (1.21+)
+1. Скачайте и установите [**Forge**](https://files.minecraftforge.net/) (MC 1.19-1.20) или [**NeoForge**](https://neoforged.net/) (MC 1.21+)
 2. Скачайте `-forge.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 3. Положите JAR в `.minecraft/mods/`
 4. Играйте!
@@ -127,9 +133,9 @@
 
 ### 🧵 Fabric
 
-1. Установите [Fabric Loader](https://fabricmc.net/) (0.15+)
-2. Установите [Fabric API](https://modrinth.com/mod/fabric-api) *(обязательно)*
-3. Установите [Mod Menu](https://modrinth.com/mod/modmenu) *(опционально, для GUI настроек)*
+1. Скачайте и установите [**Fabric Loader**](https://fabricmc.net/use/installer/) (0.15+)
+2. Установите [**Fabric API**](https://modrinth.com/mod/fabric-api) *(обязательно)*
+3. Установите [**Mod Menu**](https://modrinth.com/mod/modmenu) *(опционально, для GUI настроек)*
 4. Скачайте `-fabric.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 5. Положите JAR в `.minecraft/mods/`
 
@@ -264,7 +270,7 @@
 
 <br>
 
-Полная инструкция: [Руководство по сборке](BUILDING.md).
+Полная инструкция: [Руководство по сборке](BUILDING_RU.md).
 
 ```bash
 git clone https://github.com/Xanixsl/Compact-Ores-Port.git
@@ -299,10 +305,13 @@ Compact-Ores-Port/
 ├── .gitignore
 │
 ├── docs/
-│   ├── README_RU.md         # 🇷🇺 Этот файл
-│   ├── CHANGELOG.md
-│   ├── BUILDING.md
-│   ├── CONTRIBUTING.md
+│   ├── README_RU.md         # Этот файл
+│   ├── CHANGELOG.md          # Changelog (EN)
+│   ├── CHANGELOG_RU.md       # Changelog (RU)
+│   ├── BUILDING.md           # Build guide (EN)
+│   ├── BUILDING_RU.md        # Build guide (RU)
+│   ├── CONTRIBUTING.md       # Contributing (EN)
+│   ├── CONTRIBUTING_RU.md    # Contributing (RU)
 │   └── LICENSE
 │
 ├── Forge/                   # ⚒️ Все Forge/NeoForge версии
@@ -333,7 +342,7 @@ Compact-Ores-Port/
 
 ### 📚 Документация
 
-[English README](../README.md) · [История изменений](CHANGELOG.md) · [Сборка](BUILDING.md) · [Участие](CONTRIBUTING.md) · [Лицензия](LICENSE)
+[English README](../README.md) · [История изменений](CHANGELOG_RU.md) · [Changelog](CHANGELOG.md) · [Сборка](BUILDING_RU.md) · [Building](BUILDING.md) · [Участие](CONTRIBUTING_RU.md) · [Contributing](CONTRIBUTING.md) · [Лицензия](LICENSE)
 
 </div>
 
