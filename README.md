@@ -139,12 +139,18 @@ Works out-of-the-box with ores from:
 ## 🖼️ Gallery
 
 <p align="center">
-  <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Screenshot 1" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1562/845/2-png.png" alt="Screenshot 2" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Compact Ores in World" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/845/2-png.png" alt="Mod Menu Integration" width="48%">
 </p>
 <p align="center">
-  <img src="https://media.forgecdn.net/attachments/1562/844/3-png.png" alt="Screenshot 3" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Screenshot 4" width="48%">
+  <em>Compact ores in the world</em> &nbsp; | &nbsp; <em>Mod Menu — config access</em>
+</p>
+<p align="center">
+  <img src="https://media.forgecdn.net/attachments/1562/844/3-png.png" alt="Ore Browser" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Ore Configuration" width="48%">
+</p>
+<p align="center">
+  <em>Ore Browser — add any block as compact ore</em> &nbsp; | &nbsp; <em>Ore Configuration — per-ore settings</em>
 </p>
 
 ---
@@ -304,10 +310,21 @@ Compact-Ores-Port/
 
 ---
 
+## 💖 Support the Project
+
 <div align="center">
 
-**Made with ❤️ by [saylont](https://www.curseforge.com/members/saylont)**
+If you like this mod and want to support its development:
 
-Based on [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) by DoubleNegation · Licensed under [MIT](docs/LICENSE)
+[![DonationAlerts](https://img.shields.io/badge/Donate-DonationAlerts-red?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTExLjY0NjIgNi42NDYyNUMxMS44NzUgNi40MTc1IDEyLjEyNSA2LjQxNzUgMTIuMzUzOCA2LjY0NjI1TDE3LjM1MzggMTEuNjQ2M0MxNy41NDYyIDExLjgzODcgMTcuNTQ2MiAxMi4xNjI1IDE3LjM1MzggMTIuMzU1TDEyLjM1MzggMTcuMzU1QzEyLjEyNSAxNy41ODM3IDExLjg3NSAxNy41ODM3IDExLjY0NjIgMTcuMzU1TDYuNjQ2MjUgMTIuMzU1QzYuNDUzNzUgMTIuMTYyNSA2LjQ1Mzc1IDExLjgzODcgNi42NDYyNSAxMS42NDYzTDExLjY0NjIgNi42NDYyNVoiIGZpbGw9IndoaXRlIi8+Cjwvc3ZnPg==)](https://www.donationalerts.com/r/saylont)
+[![Boosty](https://img.shields.io/badge/Donate-Boosty-8A2BE2?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDIyQzE3LjUyMjggMjIgMjIgMTcuNTIyOCAyMiAxMkMyMiA2LjQ3NzE1IDE3LjUyMjggMiAxMiAyQzYuNDc3MTUgMiAyIDYuNDc3MTUgMiAxMkMyIDE3LjUyMjggNi40NzcxNSAyMiAxMiAyMloiIGZpbGw9IndoaXRlIi8+CjxwYXRoIGQ9Ik0xMiAxN0MxNC43NjE0IDE3IDE3IDE0Ljc2MTQgMTcgMTJDMTcgOS4yMzg1OCAxNC43NjE0IDcgMTIgN0M5LjIzODU4IDcgNyA5LjIzODU4IDcgMTJDNyAxNC43NjE0IDkuMjM4NTggMTcgMTIgMTdaIiBmaWxsPSI4QTJCRTIiLz4KPC9zdmc+)](https://boosty.to/saylontoff/donate)
+
+</div>
+
+---
+
+<div align="center">
+
+**Port by [Xanixsl (saylont)](https://github.com/Xanixsl)** · Based on [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) by DoubleNegation · Licensed under [MIT](docs/LICENSE)
 
 </div>
