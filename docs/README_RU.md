@@ -18,15 +18,22 @@
 [![Fabric](https://img.shields.io/badge/Fabric-Поддерживается-DBD0B4?style=for-the-badge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
 [![Лицензия](https://img.shields.io/badge/Лицензия-MIT-3DA639?style=for-the-badge)](LICENSE)
 
-**[📖 Описание](#-описание)** · **[🇬🇧 English](../README.md)** · **[📥 Скачать](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Баг-репорт](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
+**[🇬🇧 English](../README.md)** · **[📥 Скачать](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Баг-репорт](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
 
 </div>
 
 ---
 
-<p align="center">
-  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Compact Ores в игре" width="700">
-</p>
+## 📑 Навигация
+
+| | | |
+| :--- | :--- | :--- |
+| [📖 Описание](#-описание) | [✨ Особенности](#-особенности) | [📂 Поддерживаемые версии](#-поддерживаемые-версии) |
+| [📥 Установка](#-установка) | [🖼️ Галерея](#%EF%B8%8F-галерея) | [🔧 Настройки](#-настройки) |
+| [💡 Советы](#-советы) | [❓ FAQ](#-faq) | [🏗️ Сборка из исходников](#%EF%B8%8F-сборка-из-исходников) |
+| [📁 Структура проекта](#-структура-проекта) | [💖 Поддержать проект](#-поддержать-проект) | [📚 Документация](#-документация) |
+
+---
 
 ## 📖 Описание
 
@@ -136,14 +143,14 @@
 
 <p align="center">
   <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Компактные руды в мире" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1562/845/2-png.png" alt="Мод меню" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1568/187/nvidia_overlay_zkbio5wc91-png.png" alt="Мод меню" width="48%">
 </p>
 <p align="center">
   <em>Компактные руды в мире</em> &nbsp; | &nbsp; <em>Мод меню — доступ к настройкам</em>
 </p>
 <p align="center">
-  <img src="https://media.forgecdn.net/attachments/1562/844/3-png.png" alt="Браузер руд" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Конфигурация руд" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1568/188/nvidia_overlay_btafev0id2-png.png" alt="Браузер руд" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1568/189/nvidia_overlay_yetlzij4pj-png.png" alt="Конфигурация руд" width="48%">
 </p>
 <p align="center">
   <em>Браузер руд — добавь любой блок как компактную руду</em> &nbsp; | &nbsp; <em>Конфигурация руд — настройка каждой руды</em>

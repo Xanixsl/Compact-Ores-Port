@@ -20,15 +20,22 @@ Port of [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores
 
 [![Profile Views](https://komarev.com/ghpvc/?username=Xanixsl-Compact-Ores-Port&label=Repo+Views&color=0969da&style=flat-square)](https://github.com/Xanixsl/Compact-Ores-Port)
 
-**[📖 English](#-description)** · **[🇷🇺 Русская версия](docs/README_RU.md)** · **[📥 Download](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Report Bug](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
+**[🇷🇺 Русская версия](docs/README_RU.md)** · **[📥 Download](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Report Bug](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
 
 </div>
 
 ---
 
-<p align="center">
-  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Compact Ores In-Game" width="700">
-</p>
+## 📑 Navigation
+
+| | | |
+| :--- | :--- | :--- |
+| [📖 Description](#-description) | [✨ Features](#-features) | [📂 Supported Versions](#-supported-versions) |
+| [📥 Installation](#-installation) | [🖼️ Gallery](#%EF%B8%8F-gallery) | [🔧 Configuration](#-configuration) |
+| [💡 Tips](#-tips) | [❓ FAQ](#-faq) | [🏗️ Building from Source](#%EF%B8%8F-building-from-source) |
+| [📁 Project Structure](#-project-structure) | [💖 Support the Project](#-support-the-project) | [📚 Documentation](#-documentation) |
+
+---
 
 ## 📖 Description
 
@@ -140,14 +147,14 @@ Works out-of-the-box with ores from:
 
 <p align="center">
   <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Compact Ores in World" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1562/845/2-png.png" alt="Mod Menu Integration" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1568/187/nvidia_overlay_zkbio5wc91-png.png" alt="Mod Menu" width="48%">
 </p>
 <p align="center">
   <em>Compact ores in the world</em> &nbsp; | &nbsp; <em>Mod Menu — config access</em>
 </p>
 <p align="center">
-  <img src="https://media.forgecdn.net/attachments/1562/844/3-png.png" alt="Ore Browser" width="48%">
-  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Ore Configuration" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1568/188/nvidia_overlay_btafev0id2-png.png" alt="Ore Browser" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1568/189/nvidia_overlay_yetlzij4pj-png.png" alt="Ore Configuration" width="48%">
 </p>
 <p align="center">
   <em>Ore Browser — add any block as compact ore</em> &nbsp; | &nbsp; <em>Ore Configuration — per-ore settings</em>
