@@ -153,6 +153,9 @@ Works out-of-the-box with ores from:
 <p align="center">
   <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Compact Ores in World" width="90%">
 </p>
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/89b081f1-364e-466f-aae3-3dbf6cf8d850" alt="Compact Ores Close-up" width="90%">
+</p>
 <p align="center"><em>Compact ore variants generate naturally alongside regular ores</em></p>
 </details>
 

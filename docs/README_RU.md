@@ -149,6 +149,9 @@
 <p align="center">
   <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Компактные руды в мире" width="90%">
 </p>
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/89b081f1-364e-466f-aae3-3dbf6cf8d850" alt="Компактные руды крупным планом" width="90%">
+</p>
 <p align="center"><em>Компактные руды генерируются естественным образом рядом с обычными</em></p>
 </details>
 
