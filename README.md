@@ -1,293 +1,313 @@
+<div align="center">
+
+<img src="https://media.forgecdn.net/avatars/thumbnails/1700/427/256/256/63907981811850257.png" alt="Compact Ores Port" width="150">
+
 # Compact Ores Port
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](docs/LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.19.2--1.21.11-brightgreen)](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-[![Forge](https://img.shields.io/badge/Forge-✔-orange)](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-[![Fabric](https://img.shields.io/badge/Fabric-✔-blue)](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-[![Java](https://img.shields.io/badge/Java-17%20%7C%2021-red)](https://adoptium.net/)
+**Rare ores with ×3–5 drops — for Forge & Fabric, MC 1.19.2 – 1.21.11**
 
-**🌐 [Русская версия / Russian version](docs/README_RU.md)**
+Port of [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) by DoubleNegation
 
-> Port of the [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) mod by DoubleNegation for modern Minecraft versions (1.19.2 – 1.21.11).
+<br>
 
-<p align="center">
-  <img src="https://cdn.modrinth.com/data/cached_images/5ab2b9de25136c92f4b9c60f9f556435b9ca7dc7.png" alt="Compact Ores Preview" width="700">
-</p>
+[![CurseForge Downloads](https://img.shields.io/curseforge/dt/1475176?style=for-the-badge&logo=curseforge&logoColor=white&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
+[![Modrinth Downloads](https://img.shields.io/modrinth/dt/compact-ores-port?style=for-the-badge&logo=modrinth&logoColor=white&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/compact-ores-port)
+[![GitHub Stars](https://img.shields.io/github/stars/Xanixsl/Compact-Ores-Port?style=for-the-badge&logo=github&color=181717)](https://github.com/Xanixsl/Compact-Ores-Port)
+
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.19.2--1.21.11-62B47A?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgMmgxNnYyMEg0eiIgZmlsbD0iIzVkOGEzMCIvPjwvc3ZnPg==)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![Forge](https://img.shields.io/badge/Forge-Supported-E04E14?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgNGgxNnYxNkg0eiIgZmlsbD0iI0UwNEUxNCIvPjwvc3ZnPg==)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![Fabric](https://img.shields.io/badge/Fabric-Supported-DBD0B4?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTQgNGgxNnYxNkg0eiIgZmlsbD0iI0RCRDBCNCIvPjwvc3ZnPg==)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![License](https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge)](docs/LICENSE)
+
+[![Profile Views](https://komarev.com/ghpvc/?username=Xanixsl-Compact-Ores-Port&label=Repo+Views&color=0969da&style=flat-square)](https://github.com/Xanixsl/Compact-Ores-Port)
+
+**[📖 English](#-description)** · **[🇷🇺 Русская версия](docs/README_RU.md)** · **[📥 Download](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Report Bug](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
+
+</div>
 
 ---
 
+<p align="center">
+  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Compact Ores In-Game" width="700">
+</p>
+
 ## 📖 Description
 
-Compact Ores Port adds **compact ores** to Minecraft — rare variants of regular ores that drop **3–5× more resources** when mined. They generate naturally alongside their base ores and are visually distinct thanks to auto-generated textures.
+**Compact Ores Port** adds rare **compact ore** variants that drop **3–5× more resources** when mined. They generate naturally alongside normal ores and have unique auto-generated textures with a visible overlay pattern.
 
-The mod faithfully recreates the original's functionality and is compatible with **any modded ores** through configuration files. Both **Forge** and **Fabric** versions are available for 7 Minecraft versions.
+Works with **vanilla and modded ores** from any mod — the mod auto-discovers them. Available for both **Forge** and **Fabric** on **7 Minecraft versions** (14 builds total).
 
-### How It Works
+<details>
+<summary><b>🔬 How It Works</b></summary>
 
-1. On world load, the mod scans all registered ores (vanilla + modded)
-2. Each ore gets a **compact variant** with an auto-generated overlay texture
-3. During chunk generation, a percentage of ores are replaced with compact variants
-4. When mined, compact ores run the base ore's loot table **multiple times** (3–5×)
-5. Silk Touch returns a compact ore block; Fortune affects each roll individually
+<br>
+
+1. On world load, the mod scans **all registered ores** (vanilla + modded)  
+2. Each ore gets a **compact variant** with an auto-generated overlay texture  
+3. During chunk generation, **~10% of ores** are replaced with compact variants  
+4. When mined, compact ores run the base ore's loot table **multiple times** (3–5×)  
+5. **Silk Touch** returns the compact ore block; **Fortune** affects each roll individually  
+
+</details>
 
 ---
 
 ## ✨ Features
 
-| Feature | Description |
-| :--- | :--- |
-| 🪨 **Compact Ores** | Rare ore variants that drop ×3–5 more resources |
-| ⚙️ **In-Game Config** | Full settings GUI with tooltips — no manual file editing needed |
-| 🔍 **Ore Browser** | Browse and add any block from any mod as a compact ore in the game |
-| 🔄 **Hot Reload** | `/compactores reload` — changes apply instantly, no restart |
-| 🎨 **Auto Textures** | Shading-aware texture compositing for all compact ores |
-| 🌍 **Retro Generation** | Compact ores appear in already-explored chunks |
-| 📦 **Modded Support** | Auto-discovers ores from any installed mod's JAR |
-| 🏷️ **Creative Tab** | Dedicated tab with all registered compact ores |
-| 🌐 **Localization** | Full Russian and English language support |
+<table>
+<tr><td>🪨</td><td><b>Compact Ores</b></td><td>Rare variants that drop ×3–5 more resources</td></tr>
+<tr><td>⚙️</td><td><b>In-Game Config</b></td><td>Full GUI with tooltips — no file editing needed</td></tr>
+<tr><td>🔍</td><td><b>Ore Browser</b></td><td>Add any block from any mod as a compact ore</td></tr>
+<tr><td>🔄</td><td><b>Hot Reload</b></td><td><code>/compactores reload</code> — instant changes</td></tr>
+<tr><td>🎨</td><td><b>Auto Textures</b></td><td>Shading-aware compositing for all ores</td></tr>
+<tr><td>🌍</td><td><b>Retro Gen</b></td><td>Works in already-explored chunks</td></tr>
+<tr><td>📦</td><td><b>Mod Support</b></td><td>Auto-discovers ores from any installed mod</td></tr>
+<tr><td>🏷️</td><td><b>Creative Tab</b></td><td>Dedicated tab with all compact ores</td></tr>
+<tr><td>🌐</td><td><b>Localization</b></td><td>English + Russian</td></tr>
+</table>
 
-### Modded Ore Compatibility
+<details>
+<summary><b>📦 Supported Mod Ores</b></summary>
 
-The mod automatically discovers and supports ores from popular mod packs including:
+<br>
 
-- **Thermal Foundation** — copper, tin, lead, silver, nickel, etc.
-- **Mekanism** — osmium, tin, lead, uranium, fluorite
-- **Create** — zinc
-- **Immersive Engineering** — aluminum, uranium, silver, etc.
-- **Resource Nether Ores** — nether variants of all ores (with correct texture resolution)
-- **BYG / Biomes O' Plenty** — ores in custom biomes
-- Any other mod that registers blocks as ores via tags or blockstate models
+Works out-of-the-box with ores from:
+
+- **Thermal Foundation** — copper, tin, lead, silver, nickel  
+- **Mekanism** — osmium, tin, lead, uranium, fluorite  
+- **Create** — zinc  
+- **Immersive Engineering** — aluminum, uranium, silver  
+- **Resource Nether Ores** — nether variants (with correct texture resolution)  
+- **BYG / Biomes O' Plenty** — ores in custom biomes  
+- Any mod using ore tags or standard blockstate models
+
+</details>
 
 ---
 
 ## 📂 Supported Versions
 
-| Minecraft | Forge | Fabric | Java | Mod Loader |
-| :-------: | :---: | :----: | :---: | :--- |
-| 1.19.2    | ✅    | ✅     | 17+ | MinecraftForge / Fabric Loader |
-| 1.20.1    | ✅    | ✅     | 17+ | MinecraftForge / Fabric Loader |
-| 1.21.1    | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
-| 1.21.4    | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
-| 1.21.8    | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
-| 1.21.10   | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
-| 1.21.11   | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
+<div align="center">
 
-> **14 builds** in total — one Forge + one Fabric JAR per Minecraft version.
+| Minecraft | Forge | Fabric | Java |
+| :-------: | :---: | :----: | :---: |
+| **1.19.2** | ✅ | ✅ | 17+ |
+| **1.20.1** | ✅ | ✅ | 17+ |
+| **1.21.1** | ✅ | ✅ | 21+ |
+| **1.21.4** | ✅ | ✅ | 21+ |
+| **1.21.8** | ✅ | ✅ | 21+ |
+| **1.21.10** | ✅ | ✅ | 21+ |
+| **1.21.11** | ✅ | ✅ | 21+ |
+
+</div>
+
+> **14 builds** — one Forge + one Fabric JAR per Minecraft version.
 
 ---
 
 ## 📥 Installation
 
-### Forge / NeoForge
+<table>
+<tr>
+<td width="50%">
 
-1. Install **Forge** (1.19.2–1.20.1) or **NeoForge** (1.21.1+) for your Minecraft version
-2. Download the matching `-forge.jar` from [Releases](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-3. Place the JAR in `.minecraft/mods/`
-4. Launch the game
+### ⚒️ Forge / NeoForge
 
-### Fabric
+1. Install **Forge** (1.19–1.20) or **NeoForge** (1.21+)
+2. Download `-forge.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** or **[Modrinth](https://modrinth.com/mod/compact-ores-port)**
+3. Drop the JAR into `.minecraft/mods/`
+4. Play!
 
-1. Install [Fabric Loader](https://fabricmc.net/) (0.15+) for your Minecraft version
-2. Install [Fabric API](https://modrinth.com/mod/fabric-api)
-3. *(Optional)* Install [Mod Menu](https://modrinth.com/mod/modmenu) for the in-game config screen
-4. Download the matching `-fabric.jar` from [Releases](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-5. Place the JAR in `.minecraft/mods/`
-6. Launch the game
+</td>
+<td width="50%">
 
-> Compact ores generate automatically — no extra setup required.
+### 🧵 Fabric
+
+1. Install [Fabric Loader](https://fabricmc.net/) (0.15+)
+2. Install [Fabric API](https://modrinth.com/mod/fabric-api) *(required)*
+3. Install [Mod Menu](https://modrinth.com/mod/modmenu) *(optional, for config GUI)*
+4. Download `-fabric.jar` from **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** or **[Modrinth](https://modrinth.com/mod/compact-ores-port)**
+5. Drop the JAR into `.minecraft/mods/`
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🖼️ Gallery
+
+<p align="center">
+  <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Screenshot 1" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/845/2-png.png" alt="Screenshot 2" width="48%">
+</p>
+<p align="center">
+  <img src="https://media.forgecdn.net/attachments/1562/844/3-png.png" alt="Screenshot 3" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Screenshot 4" width="48%">
+</p>
 
 ---
 
 ## 🔧 Configuration
 
-All settings are accessible through the in-game config screen (**Mods → Compact Ores Port → Config**):
+Open **Mods → Compact Ores Port → Config** in-game:
 
-| Setting | Description | Default | Range |
-| :--- | :--- | :---: | :---: |
-| Min Rolls | Minimum drop multiplier | 3 | 1–100 |
-| Max Rolls | Maximum drop multiplier | 5 | 1–100 |
-| Spawn Probability | Chance to replace an ore with compact variant | 0.1 (10%) | 0.0–1.0 |
-| Generate Textures | Auto-create compact ore textures on startup | ON | — |
-| Retro Generation | Generate compact ores in existing chunks | ON | — |
-| Color Difference Mode | Shading-aware texture compositing algorithm | ON | — |
-| Late Generation | For ores added after the standard worldgen phase | OFF | — |
-| Use GetDrops | Alternative drop calculation method | OFF | — |
+| Setting | Default | Range |
+| :--- | :---: | :---: |
+| Min Rolls | 3 | 1–100 |
+| Max Rolls | 5 | 1–100 |
+| Spawn Probability | 10% | 0–100% |
+| Generate Textures | ✅ | — |
+| Retro Generation | ✅ | — |
+| Color Difference Mode | ✅ | — |
+| Late Generation | ❌ | — |
+| Use GetDrops | ❌ | — |
 
-### Per-Ore Configuration
+<details>
+<summary><b>⚙️ Per-Ore Config & File Locations</b></summary>
 
-Each ore can be individually configured through the **Ore Config** screen:
+<br>
 
-- **Enable/Disable** — toggle specific compact ores
-- **Custom multiplier** — override global min/max rolls per ore
-- **Spawn rate** — set individual spawn probability
-- **Base block** — the block this compact ore replaces during generation
+Each ore is individually configurable via **Ore Config** screen:
+- Toggle **on/off**, set custom **multiplier** and **spawn rate**
 
-### Config Files
-
-Config files are stored in `.minecraft/config/compactores/`:
-
+Config files (`TOML` format, editable by hand):
 ```
-config/compactores/
-├── compactores-common.toml    # Global settings
-└── ores/                      # Per-ore TOML files (auto-generated)
+.minecraft/config/compactores/
+├── compactores-common.toml    # Global settings  
+└── ores/                      # One file per ore (auto-generated)
 ```
+Apply changes live: `/compactores reload`
 
-These files use TOML format and can be edited by hand. Use `/compactores reload` to apply changes.
-
----
-
-## 💡 Tips & Tricks
-
-- **Hot Reload**: Use `/compactores reload` to apply any config change without restarting
-- **Ore Browser**: Click any block in the list to instantly register it as a compact ore
-- **Silk Touch**: Returns the compact ore block itself — useful for decoration or moving
-- **Fortune**: Each drop roll is affected by Fortune independently, making Fortune even more powerful on compact ores
-- **Retro Gen**: Enable "Retro Generation" to populate already-explored chunks with compact ores on next load
-- **Late Gen**: Enable "Late Generation" if some modded ores aren't being replaced (e.g., ores added by custom worldgen)
-- **Manual Config**: Edit TOML files in `.minecraft/config/compactores/` for batch changes
+</details>
 
 ---
 
-## ❓ FAQ
+## 💡 Tips
 
-**Q: Do compact ores work with modded ores?**
-A: Yes. The mod auto-discovers ores from all installed mods. You can also add any block manually via the Ore Browser.
-
-**Q: Can I change the drop multiplier?**
-A: Yes — both globally (Min/Max Rolls) and per-ore through the config screen.
-
-**Q: Do compact ores appear in the Nether / End?**
-A: Yes, any ore that generates in any dimension will have compact variants. This includes ores from mods like Resource Nether Ores.
-
-**Q: Is it server-side only?**
-A: No. The mod must be installed on **both client and server** because it registers new blocks and generates textures client-side.
-
-**Q: Does it work with ore-doubling mods (Mekanism, Thermal, etc.)?**
-A: Yes. Compact ores drop more of the same items, and those items can then be processed by any mod. The multipliers stack.
-
-**Q: Why do some textures look wrong?**
-A: Try toggling "Color Difference Mode" in the config. Some mods use non-standard texture layouts that may need the alternative algorithm. If the issue persists, report it.
-
-**Q: Can I use just Forge or just Fabric?**
-A: Yes. Each release JAR is either Forge or Fabric — download the one matching your mod loader.
+| Tip | Details |
+| :--- | :--- |
+| 🔄 **Hot Reload** | `/compactores reload` — apply changes without restart |
+| 🔍 **Ore Browser** | One-click to register any block as compact ore |
+| 💎 **Silk Touch** | Returns the compact ore block itself |
+| 🍀 **Fortune** | Affects each drop roll independently |
+| 🌍 **Retro Gen** | Fills already-explored chunks on next load |
+| ⏰ **Late Gen** | Enable if modded ores aren't being replaced |
 
 ---
 
-## 🏗️ Building from Source
+<details>
+<summary><h2>❓ FAQ</h2></summary>
 
-Each Minecraft version is a standalone Gradle project. See the full [Building Guide](docs/BUILDING.md) for detailed instructions.
+<br>
 
-### Quick Start
+**Q: Works with modded ores?**  
+A: Yes — auto-discovers from all installed mods + manual add via Ore Browser.
+
+**Q: Can I change the multiplier?**  
+A: Yes — globally (Min/Max Rolls) and per-ore in the config screen.
+
+**Q: Works in the Nether / End?**  
+A: Yes — every ore in any dimension gets compact variants.
+
+**Q: Client-side or server-side?**  
+A: **Both** — required on client and server.
+
+**Q: Compatible with ore-doubling mods?**  
+A: Yes — Mekanism, Thermal, etc. Multipliers stack.
+
+**Q: Wrong textures?**  
+A: Toggle "Color Difference Mode" in config. Report if persists.
+
+</details>
+
+---
+
+<details>
+<summary><h2>🏗️ Building from Source</h2></summary>
+
+<br>
+
+See the full [Building Guide](docs/BUILDING.md).
 
 ```bash
-# Clone the repo
 git clone https://github.com/Xanixsl/Compact-Ores-Port.git
 cd Compact-Ores-Port
 
-# Build a specific Fabric version
-cd Fabric/1.21.10
-./gradlew build
+# Fabric
+cd Fabric/1.21.10 && ./gradlew build
 
-# Or a Forge version
-cd ../../Forge/1.21.10
-./gradlew build
+# Forge
+cd ../../Forge/1.21.10 && ./gradlew build
 ```
 
-The output JAR will be in `build/libs/`.
+Output: `build/libs/`
 
-### Java Requirements
+| Minecraft | Java |
+| :--- | :--- |
+| 1.19.2 – 1.20.1 | [JDK 17+](https://adoptium.net/) |
+| 1.21.1+ | [JDK 21+](https://adoptium.net/) |
 
-| Minecraft | Java | Download |
-| :--- | :--- | :--- |
-| 1.19.2 – 1.20.1 | Java 17+ | [Adoptium JDK 17](https://adoptium.net/) |
-| 1.21.1+ | Java 21+ | [Adoptium JDK 21](https://adoptium.net/) |
-
-> Make sure `JAVA_HOME` is set to the correct JDK version before building.
+</details>
 
 ---
 
-## 📁 Project Structure
+<details>
+<summary><h2>📁 Project Structure</h2></summary>
+
+<br>
 
 ```
 Compact-Ores-Port/
+├── README.md
+├── .gitignore
 │
-├── README.md                # Documentation (English)
-├── .gitignore               # Git ignore rules
+├── docs/
+│   ├── README_RU.md         # 🇷🇺 Русская документация
+│   ├── CHANGELOG.md
+│   ├── BUILDING.md
+│   ├── CONTRIBUTING.md
+│   └── LICENSE
 │
-├── docs/                    # Additional documentation
-│   ├── README_RU.md         # Документация (русский)
-│   ├── CHANGELOG.md         # Version history
-│   ├── BUILDING.md          # Detailed build instructions
-│   ├── CONTRIBUTING.md      # Contribution guidelines
-│   └── LICENSE              # MIT License
+├── Forge/                   # ⚒️ All Forge/NeoForge versions
+│   ├── 1.19.2/ … 1.21.11/
 │
-├── Forge/                   # All Forge / NeoForge versions
-│   ├── 1.19.2/              # MinecraftForge 1.19.2
-│   ├── 1.20.1/              # MinecraftForge 1.20.1
-│   ├── 1.21.1/              # NeoForge 1.21.1
-│   ├── 1.21.4/              # NeoForge 1.21.4
-│   ├── 1.21.8/              # NeoForge 1.21.8
-│   ├── 1.21.10/             # NeoForge 1.21.10
-│   └── 1.21.11/             # NeoForge 1.21.11
+├── Fabric/                  # 🧵 All Fabric versions
+│   ├── 1.19.2/ … 1.21.11/
 │
-├── Fabric/                  # All Fabric versions
-│   ├── 1.19.2/              # Fabric 1.19.2
-│   ├── 1.20.1/              # Fabric 1.20.1
-│   ├── 1.21.1/              # Fabric 1.21.1
-│   ├── 1.21.4/              # Fabric 1.21.4
-│   ├── 1.21.8/              # Fabric 1.21.8
-│   ├── 1.21.10/             # Fabric 1.21.10
-│   └── 1.21.11/             # Fabric 1.21.11
-│
-└── releases/                # Pre-built JAR files (14 total)
+└── releases/                # 📦 Pre-built JARs (14 total)
 ```
 
-Each version directory contains:
-
-```
-Forge/1.21.10/    (or Fabric/1.21.10/)
-├── build.gradle             # Build configuration
-├── gradle.properties        # Mod metadata & versions  
-├── settings.gradle          # Gradle settings
-├── gradlew / gradlew.bat   # Gradle wrapper scripts
-├── gradle/wrapper/          # Gradle wrapper JAR
-└── src/main/
-    ├── java/                # Java source code
-    └── resources/           # Assets, configs, mod metadata
-```
+</details>
 
 ---
 
-## 🔗 Links
+<div align="center">
 
-| Platform | URL |
-| :--- | :--- |
-| **CurseForge** | [curseforge.com/minecraft/mc-mods/compact-ores-port](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port) |
-| **Modrinth** | [modrinth.com/mod/compact-ores-port](https://modrinth.com/mod/compact-ores-port) |
-| **GitHub** | [github.com/Xanixsl/Compact-Ores-Port](https://github.com/Xanixsl/Compact-Ores-Port) |
-| **Original Mod** | [Compact Ores by DoubleNegation](https://www.curseforge.com/minecraft/mc-mods/compact-ores) |
+### 🔗 Links
 
----
+[![CurseForge](https://img.shields.io/badge/CurseForge-Download-F16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
+[![Modrinth](https://img.shields.io/badge/Modrinth-Download-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/mod/compact-ores-port)
+[![GitHub](https://img.shields.io/badge/GitHub-Source-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Xanixsl/Compact-Ores-Port)
 
-## 📜 License
-
-This project is licensed under the [MIT License](docs/LICENSE).
+</div>
 
 ---
 
-## 🙏 Credits
+<div align="center">
 
-- **DoubleNegation** — original [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) mod and the core concept
-- **saylont** — porting to modern versions, maintenance, bug fixes, and new features
+### 📚 Documentation
+
+[Russian README](docs/README_RU.md) · [Changelog](docs/CHANGELOG.md) · [Building](docs/BUILDING.md) · [Contributing](docs/CONTRIBUTING.md) · [License](docs/LICENSE)
+
+</div>
 
 ---
 
-## 📚 Documentation
+<div align="center">
 
-| Document | Description |
-| :--- | :--- |
-| [README (Russian)](docs/README_RU.md) | Full documentation in Russian |
-| [Changelog](docs/CHANGELOG.md) | Version history and release notes |
-| [Building Guide](docs/BUILDING.md) | Detailed build instructions per version |
-| [Contributing](docs/CONTRIBUTING.md) | How to contribute to the project |
-| [License](docs/LICENSE) | MIT License |
+**Made with ❤️ by [saylont](https://www.curseforge.com/members/saylont)**
+
+Based on [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) by DoubleNegation · Licensed under [MIT](docs/LICENSE)
+
+</div>

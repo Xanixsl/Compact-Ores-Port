@@ -1,267 +1,309 @@
+<div align="center">
+
+<img src="https://media.forgecdn.net/avatars/thumbnails/1700/427/256/256/63907981811850257.png" alt="Compact Ores Port" width="150">
+
 # Compact Ores Port
 
-[![License: MIT](https://img.shields.io/badge/Лицензия-MIT-green.svg)](LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.19.2--1.21.11-brightgreen)](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-[![Forge](https://img.shields.io/badge/Forge-✔-orange)](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-[![Fabric](https://img.shields.io/badge/Fabric-✔-blue)](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-[![Java](https://img.shields.io/badge/Java-17%20%7C%2021-red)](https://adoptium.net/)
+**Редкие руды с дропом ×3–5 — для Forge и Fabric, MC 1.19.2 – 1.21.11**
 
-**🌐 [English version / Английская версия](../README.md)**
+Порт мода [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) от DoubleNegation
 
-> Порт мода [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) от DoubleNegation для современных версий Minecraft (1.19.2 – 1.21.11).
+<br>
 
-<p align="center">
-  <img src="https://cdn.modrinth.com/data/cached_images/5ab2b9de25136c92f4b9c60f9f556435b9ca7dc7.png" alt="Превью Compact Ores" width="700">
-</p>
+[![CurseForge](https://img.shields.io/curseforge/dt/1475176?style=for-the-badge&logo=curseforge&logoColor=white&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
+[![Modrinth](https://img.shields.io/modrinth/dt/compact-ores-port?style=for-the-badge&logo=modrinth&logoColor=white&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/compact-ores-port)
+[![GitHub Stars](https://img.shields.io/github/stars/Xanixsl/Compact-Ores-Port?style=for-the-badge&logo=github&color=181717)](https://github.com/Xanixsl/Compact-Ores-Port)
+
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.19.2--1.21.11-62B47A?style=for-the-badge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![Forge](https://img.shields.io/badge/Forge-Поддерживается-E04E14?style=for-the-badge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![Fabric](https://img.shields.io/badge/Fabric-Поддерживается-DBD0B4?style=for-the-badge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)
+[![Лицензия](https://img.shields.io/badge/Лицензия-MIT-3DA639?style=for-the-badge)](LICENSE)
+
+**[📖 Описание](#-описание)** · **[🇬🇧 English](../README.md)** · **[📥 Скачать](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** · **[🐛 Баг-репорт](https://github.com/Xanixsl/Compact-Ores-Port/issues)**
+
+</div>
 
 ---
 
+<p align="center">
+  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Compact Ores в игре" width="700">
+</p>
+
 ## 📖 Описание
 
-Compact Ores Port добавляет в мир **компактные руды** — редкие варианты обычных руд, которые дают **в 3–5 раз больше ресурсов** при добыче. Они генерируются естественным образом рядом с обычными рудами и визуально отличаются благодаря автоматически созданным текстурам.
+**Compact Ores Port** добавляет редкие **компактные руды**, которые дают **в 3–5 раз больше ресурсов** при добыче. Они генерируются рядом с обычными рудами и имеют уникальные автоматически созданные текстуры.
 
-Мод полностью воспроизводит функциональность оригинала и совместим с **любыми модовыми рудами** через файлы конфигурации. Доступны версии для **Forge** и **Fabric** для 7 версий Minecraft.
+Работает с **ванильными и модовыми рудами** — мод обнаруживает их автоматически. Доступен для **Forge** и **Fabric** на **7 версиях Minecraft** (14 сборок).
 
-### Как это работает
+<details>
+<summary><b>🔬 Как это работает</b></summary>
 
-1. При загрузке мира мод сканирует все зарегистрированные руды (ванильные + модовые)
-2. Для каждой руды создаётся **компактный вариант** с автоматически сгенерированной текстурой
-3. При генерации чанков часть руд заменяется компактными вариантами
-4. При добыче компактная руда использует лут-таблицу базовой руды **несколько раз** (3–5×)
-5. Шёлковое касание возвращает блок компактной руды; Удача влияет на каждый бросок отдельно
+<br>
+
+1. При загрузке мира мод сканирует **все зарегистрированные руды** (ванильные + модовые)  
+2. Для каждой руды создаётся **компактный вариант** с автоматической текстурой  
+3. При генерации чанков **~10% руд** заменяются компактными вариантами  
+4. При добыче лут-таблица базовой руды запускается **несколько раз** (3–5×)  
+5. **Шёлковое касание** возвращает блок; **Удача** влияет на каждый бросок отдельно  
+
+</details>
 
 ---
 
 ## ✨ Особенности
 
-| Функция | Описание |
-| :--- | :--- |
-| 🪨 **Компактные руды** | Редкие варианты руд с дропом ×3–5 |
-| ⚙️ **Настройки в игре** | Полный GUI с подсказками — без ручного редактирования файлов |
-| 🔍 **Обозреватель руд** | Просмотр и добавление любого блока как компактной руды |
-| 🔄 **Горячая перезагрузка** | `/compactores reload` — изменения мгновенно, без перезапуска |
-| 🎨 **Автотекстуры** | Умный алгоритм композитинга с учётом затенения |
-| 🌍 **Ретрогенерация** | Компактные руды в уже исследованных чанках |
-| 📦 **Поддержка модов** | Авто-обнаружение руд из любых установленных модов |
-| 🏷️ **Вкладка в креативе** | Отдельная вкладка со всеми компактными рудами |
-| 🌐 **Локализация** | Полная поддержка русского и английского языков |
+<table>
+<tr><td>🪨</td><td><b>Компактные руды</b></td><td>Редкие варианты с дропом ×3–5</td></tr>
+<tr><td>⚙️</td><td><b>Настройки в игре</b></td><td>Полный GUI с подсказками</td></tr>
+<tr><td>🔍</td><td><b>Обозреватель руд</b></td><td>Добавь любой блок из любого мода</td></tr>
+<tr><td>🔄</td><td><b>Горячая перезагрузка</b></td><td><code>/compactores reload</code> — мгновенно</td></tr>
+<tr><td>🎨</td><td><b>Автотекстуры</b></td><td>Умный композитинг с учётом затенения</td></tr>
+<tr><td>🌍</td><td><b>Ретрогенерация</b></td><td>Работает в уже исследованных чанках</td></tr>
+<tr><td>📦</td><td><b>Поддержка модов</b></td><td>Авто-обнаружение руд из любых модов</td></tr>
+<tr><td>🏷️</td><td><b>Вкладка в креативе</b></td><td>Все компактные руды в одном месте</td></tr>
+<tr><td>🌐</td><td><b>Локализация</b></td><td>Русский + Английский</td></tr>
+</table>
 
-### Совместимость с модовыми рудами
+<details>
+<summary><b>📦 Совместимые моды</b></summary>
 
-Мод автоматически обнаруживает и поддерживает руды из популярных модов:
+<br>
 
-- **Thermal Foundation** — медь, олово, свинец, серебро, никель и др.
-- **Mekanism** — осмий, олово, свинец, уран, флюорит
-- **Create** — цинк
-- **Immersive Engineering** — алюминий, уран, серебро и др.
-- **Resource Nether Ores** — незеритовые варианты всех руд (с корректным разрешением текстур)
-- **BYG / Biomes O' Plenty** — руды в кастомных биомах
-- Любой другой мод, регистрирующий блоки как руды через теги или модели блоков
+- **Thermal Foundation** — медь, олово, свинец, серебро, никель  
+- **Mekanism** — осмий, олово, свинец, уран, флюорит  
+- **Create** — цинк  
+- **Immersive Engineering** — алюминий, уран, серебро  
+- **Resource Nether Ores** — незеритовые варианты (с корректными текстурами)  
+- **BYG / Biomes O' Plenty** — руды в кастомных биомах  
+- Любой мод с тегами руд или стандартными blockstate-моделями
+
+</details>
 
 ---
 
 ## 📂 Поддерживаемые версии
 
-| Minecraft | Forge | Fabric | Java | Загрузчик |
-| :-------: | :---: | :----: | :---: | :--- |
-| 1.19.2    | ✅    | ✅     | 17+ | MinecraftForge / Fabric Loader |
-| 1.20.1    | ✅    | ✅     | 17+ | MinecraftForge / Fabric Loader |
-| 1.21.1    | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
-| 1.21.4    | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
-| 1.21.8    | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
-| 1.21.10   | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
-| 1.21.11   | ✅    | ✅     | 21+ | NeoForge / Fabric Loader |
+<div align="center">
 
-> **14 сборок** — по одному Forge + Fabric JAR на каждую версию Minecraft.
+| Minecraft | Forge | Fabric | Java |
+| :-------: | :---: | :----: | :---: |
+| **1.19.2** | ✅ | ✅ | 17+ |
+| **1.20.1** | ✅ | ✅ | 17+ |
+| **1.21.1** | ✅ | ✅ | 21+ |
+| **1.21.4** | ✅ | ✅ | 21+ |
+| **1.21.8** | ✅ | ✅ | 21+ |
+| **1.21.10** | ✅ | ✅ | 21+ |
+| **1.21.11** | ✅ | ✅ | 21+ |
+
+</div>
+
+> **14 сборок** — по одному Forge + Fabric JAR на каждую версию.
 
 ---
 
 ## 📥 Установка
 
-### Forge / NeoForge
+<table>
+<tr>
+<td width="50%">
 
-1. Установите **Forge** (1.19.2–1.20.1) или **NeoForge** (1.21.1+) для вашей версии Minecraft
-2. Скачайте подходящий `-forge.jar` из [Релизов](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-3. Поместите JAR в `.minecraft/mods/`
-4. Запустите игру
+### ⚒️ Forge / NeoForge
 
-### Fabric
+1. Установите **Forge** (1.19–1.20) или **NeoForge** (1.21+)
+2. Скачайте `-forge.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** или **[Modrinth](https://modrinth.com/mod/compact-ores-port)**
+3. Положите JAR в `.minecraft/mods/`
+4. Играйте!
 
-1. Установите [Fabric Loader](https://fabricmc.net/) (0.15+) для вашей версии Minecraft
-2. Установите [Fabric API](https://modrinth.com/mod/fabric-api)
-3. *(Опционально)* Установите [Mod Menu](https://modrinth.com/mod/modmenu) для экрана настроек в игре
-4. Скачайте подходящий `-fabric.jar` из [Релизов](https://github.com/Xanixsl/Compact-Ores-Port/releases)
-5. Поместите JAR в `.minecraft/mods/`
-6. Запустите игру
+</td>
+<td width="50%">
 
-> Компактные руды генерируются автоматически — дополнительная настройка не требуется.
+### 🧵 Fabric
+
+1. Установите [Fabric Loader](https://fabricmc.net/) (0.15+)
+2. Установите [Fabric API](https://modrinth.com/mod/fabric-api) *(обязательно)*
+3. Установите [Mod Menu](https://modrinth.com/mod/modmenu) *(опционально, для GUI настроек)*
+4. Скачайте `-fabric.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)** или **[Modrinth](https://modrinth.com/mod/compact-ores-port)**
+5. Положите JAR в `.minecraft/mods/`
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🖼️ Галерея
+
+<p align="center">
+  <img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Скриншот 1" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/845/2-png.png" alt="Скриншот 2" width="48%">
+</p>
+<p align="center">
+  <img src="https://media.forgecdn.net/attachments/1562/844/3-png.png" alt="Скриншот 3" width="48%">
+  <img src="https://media.forgecdn.net/attachments/1562/843/4-png.png" alt="Скриншот 4" width="48%">
+</p>
 
 ---
 
 ## 🔧 Настройки
 
-Все параметры доступны через экран конфигурации в игре (**Моды → Compact Ores Port → Настройки**):
+Откройте **Моды → Compact Ores Port → Настройки** в игре:
 
-| Параметр | Описание | По умолчанию | Диапазон |
-| :--- | :--- | :---: | :---: |
-| Мин. множитель | Минимальный множитель дропа | 3 | 1–100 |
-| Макс. множитель | Максимальный множитель дропа | 5 | 1–100 |
-| Вероятность спавна | Шанс замены руды на компактный вариант | 0.1 (10%) | 0.0–1.0 |
-| Генерация текстур | Авто-создание текстур при запуске | ВКЛ | — |
-| Ретрогенерация | Генерация в существующих чанках | ВКЛ | — |
-| Режим цветовой разницы | Алгоритм текстур с учётом затенения | ВКЛ | — |
-| Поздняя генерация | Для руд после стандартной фазы генерации | ВЫКЛ | — |
-| Режим GetDrops | Альтернативный расчёт дропа | ВЫКЛ | — |
+| Параметр | По умолч. | Диапазон |
+| :--- | :---: | :---: |
+| Мин. множитель | 3 | 1–100 |
+| Макс. множитель | 5 | 1–100 |
+| Вероятность спавна | 10% | 0–100% |
+| Генерация текстур | ✅ | — |
+| Ретрогенерация | ✅ | — |
+| Режим цветовой разницы | ✅ | — |
+| Поздняя генерация | ❌ | — |
+| Режим GetDrops | ❌ | — |
 
-### Настройка отдельных руд
+<details>
+<summary><b>⚙️ Настройка отдельных руд и файлы конфигурации</b></summary>
 
-Каждую руду можно настроить индивидуально через экран **Ore Config**:
+<br>
 
-- **Включить/Выключить** — переключение конкретных руд
-- **Свой множитель** — переопределение глобальных мин/макс для руды
-- **Частота спавна** — индивидуальная вероятность появления
-- **Базовый блок** — блок, заменяемый при генерации
+Каждая руда настраивается индивидуально через **Ore Config**:
+- Вкл/Выкл, свой **множитель** и **частота спавна**
 
-### Файлы конфигурации
-
-Файлы хранятся в `.minecraft/config/compactores/`:
-
+Файлы конфигурации (`TOML`, можно редактировать вручную):
 ```
-config/compactores/
-├── compactores-common.toml    # Глобальные настройки
-└── ores/                      # TOML-файлы для каждой руды (авто)
+.minecraft/config/compactores/
+├── compactores-common.toml    # Глобальные настройки  
+└── ores/                      # Один файл на руду (авто)
 ```
+Применить изменения: `/compactores reload`
 
-Формат TOML, можно редактировать вручную. Применить: `/compactores reload`.
-
----
-
-## 💡 Советы и хитрости
-
-- **Горячая перезагрузка**: `/compactores reload` применяет любые изменения без перезапуска
-- **Обозреватель руд**: кликните на любой блок в списке для мгновенной регистрации
-- **Шёлковое касание**: возвращает блок компактной руды — полезно для декора или переноса
-- **Удача**: каждый бросок дропа обрабатывается отдельно, что делает Удачу ещё мощнее
-- **Ретрогенерация**: включите для заполнения уже загруженных чанков при следующей загрузке
-- **Поздняя генерация**: включите, если модовые руды не заменяются (кастомный worldgen)
-- **Ручная настройка**: редактируйте TOML-файлы в `.minecraft/config/compactores/` для массовых изменений
+</details>
 
 ---
 
-## ❓ Часто задаваемые вопросы
+## 💡 Советы
 
-**В: Работает ли с модовыми рудами?**
-О: Да. Мод автоматически обнаруживает руды из всех установленных модов. Можно также добавить любой блок вручную через Обозреватель руд.
-
-**В: Можно ли изменить множитель дропа?**
-О: Да — как глобально (Мин/Макс множитель), так и для каждой руды через экран настроек.
-
-**В: Появляются ли компактные руды в Незере / Энде?**
-О: Да, любая руда в любом измерении получит компактный вариант, включая руды из модов вроде Resource Nether Ores.
-
-**В: Это серверный мод?**
-О: Нет. Мод должен быть установлен и на **клиенте, и на сервере**, так как он регистрирует новые блоки и генерирует текстуры на клиенте.
-
-**В: Совместим ли с модами удвоения руд (Mekanism, Thermal и т.д.)?**
-О: Да. Компактные руды дают больше тех же предметов, которые затем обрабатываются любым модом. Множители складываются.
-
-**В: Почему некоторые текстуры выглядят неправильно?**
-О: Попробуйте переключить "Режим цветовой разницы" в настройках. Некоторые моды используют нестандартную раскладку текстур.
+| Совет | Подробности |
+| :--- | :--- |
+| 🔄 **Перезагрузка** | `/compactores reload` — без перезапуска |
+| 🔍 **Обозреватель** | Один клик для регистрации любого блока |
+| 💎 **Шёлковое касание** | Возвращает блок компактной руды |
+| 🍀 **Удача** | Обрабатывает каждый бросок отдельно |
+| 🌍 **Ретрогенерация** | Заполняет загруженные чанки при следующем входе |
+| ⏰ **Поздняя генерация** | Включите, если модовые руды не заменяются |
 
 ---
 
-## 🏗️ Сборка из исходников
+<details>
+<summary><h2>❓ Часто задаваемые вопросы</h2></summary>
 
-Каждая версия — отдельный Gradle-проект. Полная инструкция: [Руководство по сборке](BUILDING.md).
+<br>
 
-### Быстрый старт
+**В: Работает с модовыми рудами?**  
+О: Да — авто-обнаружение + ручное добавление через Обозреватель руд.
+
+**В: Можно изменить множитель?**  
+О: Да — глобально и для каждой руды отдельно.
+
+**В: Работает в Незере / Энде?**  
+О: Да — любая руда в любом измерении получит компактный вариант.
+
+**В: Клиент или сервер?**  
+О: **Оба** — нужен и на клиенте, и на сервере.
+
+**В: Совместим с удвоением руд?**  
+О: Да — Mekanism, Thermal и т.д. Множители складываются.
+
+**В: Неправильные текстуры?**  
+О: Переключите "Режим цветовой разницы". Если не помогло — сообщите.
+
+</details>
+
+---
+
+<details>
+<summary><h2>🏗️ Сборка из исходников</h2></summary>
+
+<br>
+
+Полная инструкция: [Руководство по сборке](BUILDING.md).
 
 ```bash
-# Клонируйте репозиторий
 git clone https://github.com/Xanixsl/Compact-Ores-Port.git
 cd Compact-Ores-Port
 
-# Соберите Fabric-версию
-cd Fabric/1.21.10
-./gradlew build
+# Fabric
+cd Fabric/1.21.10 && ./gradlew build
 
-# Или Forge-версию
-cd ../../Forge/1.21.10
-./gradlew build
+# Forge
+cd ../../Forge/1.21.10 && ./gradlew build
 ```
 
-Результат — JAR-файл в `build/libs/`.
+Результат: `build/libs/`
 
-### Требования к Java
+| Minecraft | Java |
+| :--- | :--- |
+| 1.19.2 – 1.20.1 | [JDK 17+](https://adoptium.net/) |
+| 1.21.1+ | [JDK 21+](https://adoptium.net/) |
 
-| Minecraft | Java | Скачать |
-| :--- | :--- | :--- |
-| 1.19.2 – 1.20.1 | Java 17+ | [Adoptium JDK 17](https://adoptium.net/) |
-| 1.21.1+ | Java 21+ | [Adoptium JDK 21](https://adoptium.net/) |
-
-> Убедитесь, что `JAVA_HOME` указывает на нужную версию JDK перед сборкой.
+</details>
 
 ---
 
-## 📁 Структура проекта
+<details>
+<summary><h2>📁 Структура проекта</h2></summary>
+
+<br>
 
 ```
 Compact-Ores-Port/
+├── README.md
+├── .gitignore
 │
-├── README.md                # Documentation (English)
-├── .gitignore               # Правила игнорирования Git
+├── docs/
+│   ├── README_RU.md         # 🇷🇺 Этот файл
+│   ├── CHANGELOG.md
+│   ├── BUILDING.md
+│   ├── CONTRIBUTING.md
+│   └── LICENSE
 │
-├── docs/                    # Дополнительная документация
-│   ├── README_RU.md         # Этот файл (русский)
-│   ├── CHANGELOG.md         # История изменений
-│   ├── BUILDING.md          # Инструкция по сборке
-│   ├── CONTRIBUTING.md      # Руководство для контрибьюторов
-│   └── LICENSE              # Лицензия MIT
+├── Forge/                   # ⚒️ Все Forge/NeoForge версии
+│   ├── 1.19.2/ … 1.21.11/
 │
-├── Forge/                   # Все Forge / NeoForge версии
-│   ├── 1.19.2/              # MinecraftForge 1.19.2
-│   ├── 1.20.1/              # MinecraftForge 1.20.1
-│   ├── 1.21.1/ … 1.21.11/  # NeoForge 1.21.1–1.21.11
+├── Fabric/                  # 🧵 Все Fabric версии
+│   ├── 1.19.2/ … 1.21.11/
 │
-├── Fabric/                  # Все Fabric версии
-│   ├── 1.19.2/              # Fabric 1.19.2
-│   ├── 1.20.1/ … 1.21.11/  # Fabric 1.20.1–1.21.11
-│
-└── releases/                # Готовые JAR-файлы (14 шт.)
+└── releases/                # 📦 Готовые JAR (14 шт.)
 ```
 
----
-
-## 🔗 Ссылки
-
-| Платформа | URL |
-| :--- | :--- |
-| **CurseForge** | [curseforge.com/minecraft/mc-mods/compact-ores-port](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port) |
-| **Modrinth** | [modrinth.com/mod/compact-ores-port](https://modrinth.com/mod/compact-ores-port) |
-| **GitHub** | [github.com/Xanixsl/Compact-Ores-Port](https://github.com/Xanixsl/Compact-Ores-Port) |
-| **Оригинальный мод** | [Compact Ores от DoubleNegation](https://www.curseforge.com/minecraft/mc-mods/compact-ores) |
+</details>
 
 ---
 
-## 📜 Лицензия
+<div align="center">
 
-Проект распространяется под [лицензией MIT](LICENSE).
+### 🔗 Ссылки
+
+[![CurseForge](https://img.shields.io/badge/CurseForge-Скачать-F16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
+[![Modrinth](https://img.shields.io/badge/Modrinth-Скачать-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/mod/compact-ores-port)
+[![GitHub](https://img.shields.io/badge/GitHub-Исходники-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Xanixsl/Compact-Ores-Port)
+
+</div>
 
 ---
 
-## 🙏 Благодарности
+<div align="center">
 
-- **DoubleNegation** — оригинальный мод [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) и основная концепция
-- **saylont** — портирование на современные версии, поддержка, исправление багов и новые функции
+### 📚 Документация
+
+[English README](../README.md) · [История изменений](CHANGELOG.md) · [Сборка](BUILDING.md) · [Участие](CONTRIBUTING.md) · [Лицензия](LICENSE)
+
+</div>
 
 ---
 
-## 📚 Документация
+<div align="center">
 
-| Документ | Описание |
-| :--- | :--- |
-| [README (English)](../README.md) | Документация на английском |
-| [История изменений](CHANGELOG.md) | Версии и заметки к релизам |
-| [Руководство по сборке](BUILDING.md) | Подробная инструкция для каждой версии |
-| [Участие в проекте](CONTRIBUTING.md) | Как внести вклад в проект |
-| [Лицензия](LICENSE) | Лицензия MIT |
+**Сделано с ❤️ [saylont](https://www.curseforge.com/members/saylont)**
+
+На основе [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores) от DoubleNegation · Лицензия [MIT](LICENSE)
+
+</div>
