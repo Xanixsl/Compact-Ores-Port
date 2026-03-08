@@ -1,6 +1,7 @@
 <div align="center">
 
-<img src="https://media.forgecdn.net/avatars/thumbnails/1700/427/256/256/63907981811850257.png" alt="Compact Ores Port" width="150">
+
+<img src="https://github.com/user-attachments/assets/97fb6b18-e961-49e5-90b3-ffaf9f0aea2a" alt="Compact Ores Port" width="150">
 
 # Compact Ores Port
 
