@@ -1,0 +1,54 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT License"
+
+[[mods]]
+modId="compactores"
+version="1.0.5"
+displayName="Compact Ores Port"
+logoFile="compactores_banner.png"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/compact-ores-port"
+credits="Original mod by DoubleNegation. Ported by saylont."
+authors="saylont"
+description='''
+Compact Ores Port — a Forge port of the original Compact Ores mod by DoubleNegation.
+Adds rare "compact" ore variants to world generation that drop 3-5x more resources when mined.
+Works with all vanilla ores (including ancient debris and deepslate variants) and any modded ores via config.
+Features a full in-game GUI for toggling ores, browsing blocks, and editing settings — all changes apply instantly without restarting.
+Ported & maintained by: saylont
+
+Compact Ores Port — порт мода Compact Ores от DoubleNegation на Forge.
+Добавляет редкие «компактные» руды в генерацию мира, которые дают в 3–5 раз больше ресурсов при добыче.
+Работает со всеми ванильными рудами (включая древние обломки и варианты из глубинного сланца), а также с любыми модовыми рудами через конфиг.
+Встроенный GUI для переключения руд, просмотра блоков и настройки — все изменения применяются мгновенно без перезапуска.
+Портировал и поддерживает: saylont
+'''
+
+[[dependencies.compactores]]
+modId="forge"
+mandatory=true
+versionRange="[47.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.compactores]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+# Load AFTER known ore mods so Phase 2 can see their blocks during RegisterEvent
+[[dependencies.compactores]]
+modId="gtceu"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.compactores]]
+modId="just_gunpowder"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"

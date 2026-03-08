@@ -1,0 +1,49 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = '1.0.5-forge'
+group = 'doublenegation.mods.compactores'
+base { archivesName = 'compactores1.20.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods { compactores { source sourceSets.main } }
+        }
+        client { property 'forge.enabledGameTestNamespaces', 'compactores' }
+        server { property 'forge.enabledGameTestNamespaces', 'compactores'; args '--nogui' }
+    }
+}
+
+repositories { mavenLocal() }
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+}
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title'     : 'gigacompactore',
+            'Specification-Vendor'    : 'SAYLONT',
+            'Specification-Version'   : '1',
+            'Implementation-Title'    : project.name,
+            'Implementation-Version'  : project.jar.archiveVersion,
+            'Implementation-Vendor'   : 'SAYLONT',
+            'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

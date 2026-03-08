@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[60,)"
+license="MIT License"
+
+[[mods]]
+modId="compactores"
+version="1.0.1"
+displayName="Compact Ores Port"
+logoFile="compactores_banner.png"
+displayURL="https://www.curseforge.com/minecraft/mc-mods/compact-ores-port"
+credits="Original mod by DoubleNegation. Ported by saylont."
+authors="saylont"
+description='''
+Compact Ores Port — a Forge port of the original Compact Ores mod by DoubleNegation.
+Adds rare "compact" ore variants to world generation that drop 3-5x more resources when mined.
+Works with all vanilla ores (including ancient debris and deepslate variants) and any modded ores via config.
+Ported & maintained by: saylont
+
+Compact Ores Port — порт мода Compact Ores от DoubleNegation на Forge.
+Добавляет редкие «компактные» руды в генерацию мира, которые дают в 3–5 раз больше ресурсов при добыче.
+Работает со всеми ванильными рудами (включая древние обломки и варианты из глубинного сланца), а также с любыми модовыми рудами через конфиг.
+Портировал и поддерживает: saylont
+'''
+
+[[dependencies.compactores]]
+modId="forge"
+mandatory=true
+versionRange="[60.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.compactores]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.21.10,1.21.11)"
+ordering="NONE"
+side="BOTH"

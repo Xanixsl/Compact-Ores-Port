@@ -1,0 +1,31 @@
+{
+    "schemaVersion": 1,
+    "id": "compactores",
+    "version": "1.0.0-fabric",
+    "name": "Compact Ores Port",
+    "description": "Port of Compact Ores by DoubleNegation to modern Minecraft versions.\nAdds rare compact ore variants to world generation that drop 3-5x more resources when mined.\nWorks with all vanilla ores (including ancient debris and deepslate variants) and any modded ores via config.\nFeatures: auto-discovery of modded ores, in-game config GUI, texture generation, retrogen support.\nPorted and maintained by: saylont\n\nПорт мода Compact Ores от DoubleNegation на новые версии Minecraft.\nДобавляет редкие компактные руды, которые дают в 3-5 раз больше ресурсов при добыче.\nРаботает со всеми ванильными и модовыми рудами.\nАвто-обнаружение руд, настройка через GUI, генерация текстур, ретро-генерация.\nПортировал: saylont",
+    "authors": ["saylont"],
+    "contact": {
+        "homepage": "https://www.curseforge.com/minecraft/mc-mods/compact-ores-port",
+        "sources": "https://github.com/Xanixsl/Compact-Ores-Port",
+        "issues": "https://github.com/Xanixsl/Compact-Ores-Port/issues"
+    },
+    "license": "MIT",
+    "icon": "assets/compactores/icon.png",
+    "environment": "*",
+    "entrypoints": {
+        "main": ["doublenegation.mods.compactores.CompactOres"],
+        "client": ["doublenegation.mods.compactores.CompactOresClient"],
+        "modmenu": ["doublenegation.mods.compactores.config.ModMenuIntegration"]
+    },
+    "mixins": ["compactores.mixins.json"],
+    "depends": {
+        "fabricloader": ">=0.15.0",
+        "fabric-api": "*",
+        "minecraft": "~1.21.11",
+        "java": ">=21"
+    },
+    "suggests": {
+        "modmenu": "*"
+    }
+}

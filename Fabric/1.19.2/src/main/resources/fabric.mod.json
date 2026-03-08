@@ -1,0 +1,31 @@
+{
+    "schemaVersion": 1,
+    "id": "compactores",
+    "version": "1.0.0-fabric",
+    "name": "Compact Ores Port",
+    "description": "Port of Compact Ores by DoubleNegation to modern Minecraft versions.\nAdds rare compact ore variants to world generation that drop 3-5x more resources when mined.\nWorks with all vanilla ores (including ancient debris and deepslate variants) and any modded ores via config.\nFeatures: auto-discovery of modded ores, in-game config GUI, texture generation, retrogen support.\nPorted and maintained by: saylont\n\n\u041f\u043e\u0440\u0442 \u043c\u043e\u0434\u0430 Compact Ores \u043e\u0442 DoubleNegation \u043d\u0430 \u043d\u043e\u0432\u044b\u0435 \u0432\u0435\u0440\u0441\u0438\u0438 Minecraft.\n\u0414\u043e\u0431\u0430\u0432\u043b\u044f\u0435\u0442 \u0440\u0435\u0434\u043a\u0438\u0435 \u043a\u043e\u043c\u043f\u0430\u043a\u0442\u043d\u044b\u0435 \u0440\u0443\u0434\u044b, \u043a\u043e\u0442\u043e\u0440\u044b\u0435 \u0434\u0430\u044e\u0442 \u0432 3-5 \u0440\u0430\u0437 \u0431\u043e\u043b\u044c\u0448\u0435 \u0440\u0435\u0441\u0443\u0440\u0441\u043e\u0432 \u043f\u0440\u0438 \u0434\u043e\u0431\u044b\u0447\u0435.\n\u0420\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0441\u043e \u0432\u0441\u0435\u043c\u0438 \u0432\u0430\u043d\u0438\u043b\u044c\u043d\u044b\u043c\u0438 \u0438 \u043c\u043e\u0434\u043e\u0432\u044b\u043c\u0438 \u0440\u0443\u0434\u0430\u043c\u0438.\n\u0410\u0432\u0442\u043e-\u043e\u0431\u043d\u0430\u0440\u0443\u0436\u0435\u043d\u0438\u0435 \u0440\u0443\u0434, \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430 \u0447\u0435\u0440\u0435\u0437 GUI, \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u0442\u0435\u043a\u0441\u0442\u0443\u0440, \u0440\u0435\u0442\u0440\u043e-\u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f.\n\u041f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u043b: saylont",
+    "authors": ["saylont"],
+    "contact": {
+        "homepage": "https://www.curseforge.com/minecraft/mc-mods/compact-ores-port",
+        "sources": "https://github.com/Xanixsl/Compact-Ores-Port",
+        "issues": "https://github.com/Xanixsl/Compact-Ores-Port/issues"
+    },
+    "license": "MIT",
+    "icon": "assets/compactores/icon.png",
+    "environment": "*",
+    "entrypoints": {
+        "main": ["doublenegation.mods.compactores.CompactOres"],
+        "client": ["doublenegation.mods.compactores.CompactOresClient"],
+        "modmenu": ["doublenegation.mods.compactores.config.ModMenuIntegration"]
+    },
+    "mixins": ["compactores.mixins.json"],
+    "depends": {
+        "fabricloader": ">=0.14.0",
+        "fabric-api": "*",
+        "minecraft": "~1.19.2",
+        "java": ">=17"
+    },
+    "suggests": {
+        "modmenu": "*"
+    }
+}

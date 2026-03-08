@@ -1,0 +1,43 @@
+# Compiled classes
+**/build/
+**/bin/
+**/out/
+
+# Gradle
+**/.gradle/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.qodo/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Runtime
+**/run/
+**/logs/
+**/crash-reports/
+
+# Temporary files
+*.log
+*.tmp
+*~
+
+# Local config / debug files
+compile_log.txt
+compile_new.txt
+build_result.txt
+build_output.txt
+build_log.txt
+all_java_content.txt
+all_other_content.txt
+CompactOreTexture_full.txt

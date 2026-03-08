@@ -1,0 +1,599 @@
+package doublenegation.mods.compactores;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.Registry;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+
+import java.util.*;
+
+/**
+ * Visual ore browser with modern UI: dropdown mod filter, gradient edges,
+ * mod grouping headers, and tooltip rendering outside scissor.
+ */
+@Environment(EnvType.CLIENT)
+public class OreBrowserScreen extends Screen {
+
+    private static final int C_GOLD   = 0xFFAA00;
+    private static final int C_GRAY   = 0xAAAAAA;
+    private static final int C_WHITE  = 0xFFFFFF;
+    private static final int C_GREEN  = 0x55FF55;
+    private static final String ALL_MODS = "__all__";
+
+    private final OreConfigScreen parent;
+
+    private final List<BlockEntry> allBlocks = new ArrayList<>();
+    private final List<BlockEntry> filteredBlocks = new ArrayList<>();
+    private final List<String> modList = new ArrayList<>();
+
+    private EditBox searchBox;
+    private BlockListWidget blockList;
+    private Button modFilterBtn;
+    private String lastSearch = "";
+    private int addedCount = 0;
+
+    // Mod dropdown
+    private String selectedMod = ALL_MODS;
+    private boolean modDropdownOpen = false;
+    private int dropdownX, dropdownY, dropdownW;
+    private final List<String> dropdownItems = new ArrayList<>();
+
+    // Collapsible mod headers
+    private final Set<String> collapsedMods = new HashSet<>();
+
+    // Pending tooltip from list entries
+    private List<Component> pendingListTooltip;
+    private int pendingTipX, pendingTipY;
+
+    // Layout
+    private int panelW, panelLeft;
+
+    public OreBrowserScreen(OreConfigScreen parent) {
+        super(Component.translatable("gui.compactores.browser.title"));
+        this.parent = parent;
+        buildBlockList();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+     *  BUILD & FILTER
+     * ═══════════════════════════════════════════════════════════════════ */
+
+    private void buildBlockList() {
+        allBlocks.clear();
+
+        for (var entry : Registry.BLOCK.entrySet()) {
+            ResourceLocation blockId = entry.getKey().location();
+            Block block = entry.getValue();
+            String fullId = blockId.toString();
+            String modId = blockId.getNamespace();
+
+            if (CompactOres.MOD_ID.equals(modId)) continue;
+            if (block == Blocks.AIR || block == Blocks.CAVE_AIR || block == Blocks.VOID_AIR) continue;
+
+            boolean isOre = OreConfigScreen.isLikelyOre(block, blockId);
+            boolean enabled = parent.isOreEnabled(fullId);
+            if (!isOre && !enabled) continue;
+
+            ItemStack stack = new ItemStack(block);
+            Component name;
+            try {
+                name = stack.isEmpty() ? Component.literal(blockId.getPath()) : stack.getHoverName();
+            } catch (Exception e) {
+                name = Component.literal(blockId.getPath());
+            }
+
+            allBlocks.add(new BlockEntry(fullId, modId, block, stack, name, isOre, enabled));
+        }
+
+        // Build mod list
+        Set<String> modIds = new TreeSet<>();
+        for (BlockEntry be : allBlocks) modIds.add(be.modId);
+        modList.clear();
+        modList.addAll(modIds);
+
+        allBlocks.sort((a, b) -> {
+            if (a.enabled != b.enabled) return a.enabled ? -1 : 1;
+            int mc = a.modId.compareTo(b.modId);
+            if (mc != 0) return mc;
+            if (a.isOre != b.isOre) return a.isOre ? -1 : 1;
+            return a.fullId.compareTo(b.fullId);
+        });
+
+        applyFilter("");
+    }
+
+    private void applyFilter(String query) {
+        filteredBlocks.clear();
+        String lower = query.toLowerCase(Locale.ROOT).trim();
+
+        for (BlockEntry be : allBlocks) {
+            if (!ALL_MODS.equals(selectedMod) && !be.modId.equals(selectedMod)) continue;
+            if (!lower.isEmpty()) {
+                if (!be.fullId.toLowerCase(Locale.ROOT).contains(lower)
+                        && !be.name.getString().toLowerCase(Locale.ROOT).contains(lower)) {
+                    continue;
+                }
+            }
+            filteredBlocks.add(be);
+        }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+     *  MOD DROPDOWN
+     * ═══════════════════════════════════════════════════════════════════ */
+
+    private Component getModFilterLabel() {
+        if (ALL_MODS.equals(selectedMod)) {
+            return Component.translatable("gui.compactores.oreconfig.all_mods");
+        }
+        String label = selectedMod;
+        int maxW = dropdownW - 14;
+        if (font != null && font.width(label) > maxW) {
+            while (label.length() > 3 && font.width(label + "...") > maxW)
+                label = label.substring(0, label.length() - 1);
+            label += "...";
+        }
+        return Component.literal("\u25BC " + label).withStyle(ChatFormatting.AQUA);
+    }
+
+    private void toggleDropdown() {
+        modDropdownOpen = !modDropdownOpen;
+        if (modDropdownOpen) {
+            dropdownItems.clear();
+            dropdownItems.add(ALL_MODS);
+            dropdownItems.addAll(modList);
+        }
+    }
+
+    private void selectModFromDropdown(String mod) {
+        selectedMod = mod;
+        modDropdownOpen = false;
+        if (modFilterBtn != null) modFilterBtn.setMessage(getModFilterLabel());
+        applyFilter(searchBox != null ? searchBox.getValue() : "");
+        if (blockList != null) blockList.refreshEntries();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+     *  INIT
+     * ═══════════════════════════════════════════════════════════════════ */
+
+    @Override
+    protected void init() {
+        int cx = this.width / 2;
+        panelW = Math.min(420, this.width - 16);
+        panelLeft = cx - panelW / 2;
+        int btnH = 20;
+
+        // ── Row 1: Mod filter dropdown + Search ──
+        int filterW = Math.min(160, panelW / 3);
+        int searchW = panelW - filterW - 4;
+
+        modFilterBtn = addRenderableWidget(new Button(panelLeft, 32, filterW, btnH,
+                getModFilterLabel(), b -> toggleDropdown()));
+        dropdownX = panelLeft;
+        dropdownY = 32 + btnH;
+        dropdownW = filterW;
+
+        searchBox = new EditBox(this.font, panelLeft + filterW + 4, 32, searchW, btnH,
+                Component.translatable("gui.compactores.browser.search"));
+        searchBox.setSuggestion(Component.translatable("gui.compactores.browser.search_hint").getString());
+        searchBox.setMaxLength(100);
+        searchBox.setResponder(this::onSearchChanged);
+        addRenderableWidget(searchBox);
+
+        // ── Block list with gradient edges ──
+        int listTop = 56;
+        int listBot = this.height - 40;
+        if (listBot > listTop + 24) {
+            blockList = new BlockListWidget(this.minecraft, this.width, listTop, listBot, 22, cx);
+            addRenderableWidget(blockList);
+        }
+
+        // ── Bottom: Done button ──
+        int doneW = Math.min(140, panelW / 2);
+        addRenderableWidget(new Button(cx - doneW / 2, this.height - 32, doneW, btnH,
+                CommonComponents.GUI_DONE, b -> closeAndReturn()));
+    }
+
+    private void onSearchChanged(String text) {
+        // Clear/restore search hint
+        if (searchBox != null) {
+            searchBox.setSuggestion(text.isEmpty()
+                    ? Component.translatable("gui.compactores.browser.search_hint").getString()
+                    : "");
+        }
+        if (!text.equals(lastSearch)) {
+            lastSearch = text;
+            applyFilter(text);
+            if (blockList != null) blockList.refreshEntries();
+        }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+     *  RENDER
+     * ═══════════════════════════════════════════════════════════════════ */
+
+    @Override
+    public void render(PoseStack poseStack, int mx, int my, float pt) {
+        fill(poseStack, 0, 0, this.width, this.height, 0xC0101010);
+        int cx = this.width / 2;
+
+        // ── Modern header ──
+        fill(poseStack, 0, 0, this.width, 28, 0xC0080808);
+        fill(poseStack, 0, 28, this.width, 29, 0x60FFAA00);
+        fill(poseStack, 0, 29, this.width, 30, 0x20FFAA00);
+
+        drawCenteredString(poseStack, this.font,
+                Component.translatable("gui.compactores.browser.title")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
+                cx, 4, C_GOLD);
+
+        // Subtitle with counts
+        int enabledCount = 0;
+        for (BlockEntry be : filteredBlocks) if (be.enabled) enabledCount++;
+
+        String stats = Component.translatable("gui.compactores.browser.result_count",
+                filteredBlocks.size(), allBlocks.size()).getString();
+        if (enabledCount > 0) {
+            stats += "  |  \u2714 " + enabledCount;
+        }
+        drawCenteredString(poseStack, this.font, stats, cx, 16, C_GRAY);
+
+        // ── Modern footer ──
+        fill(poseStack, 0, this.height - 40, this.width, this.height, 0xC0080808);
+        fill(poseStack, 0, this.height - 41, this.width, this.height - 40, 0x20FFAA00);
+        fill(poseStack, 0, this.height - 40, this.width, this.height - 39, 0x60FFAA00);
+
+        // Added count badge
+        if (addedCount > 0) {
+            String badge = "+" + addedCount;
+            drawString(poseStack, this.font,
+                    Component.literal(badge).withStyle(ChatFormatting.GREEN),
+                    panelLeft + panelW - font.width(badge) - 4, this.height - 32, C_GREEN);
+        }
+
+        pendingListTooltip = null;
+        super.render(poseStack, mx, my, pt);
+
+        // Render list tooltip outside scissor
+        if (pendingListTooltip != null) {
+            renderTooltip(poseStack, pendingListTooltip, Optional.empty(), pendingTipX, pendingTipY);
+        }
+
+        // Render dropdown over everything
+        if (modDropdownOpen) {
+            renderModDropdown(poseStack, mx, my);
+        }
+    }
+
+    private void renderModDropdown(PoseStack poseStack, int mx, int my) {
+        int itemH = 14;
+        int maxVis = Math.min(dropdownItems.size(), (this.height - dropdownY - 20) / itemH);
+        int ddH = maxVis * itemH + 4;
+
+        fill(poseStack, dropdownX - 1, dropdownY - 1, dropdownX + dropdownW + 1, dropdownY + ddH + 1, 0xFF333333);
+        fill(poseStack, dropdownX, dropdownY, dropdownX + dropdownW, dropdownY + ddH, 0xF0222222);
+
+        for (int i = 0; i < maxVis; i++) {
+            String mod = dropdownItems.get(i);
+            int iy = dropdownY + 2 + i * itemH;
+            boolean hov = mx >= dropdownX && mx < dropdownX + dropdownW && my >= iy && my < iy + itemH;
+
+            if (hov) fill(poseStack, dropdownX, iy, dropdownX + dropdownW, iy + itemH, 0x40FFAA00);
+
+            boolean isSel = mod.equals(selectedMod);
+            String display;
+            if (ALL_MODS.equals(mod)) {
+                display = Component.translatable("gui.compactores.oreconfig.all_mods_plain").getString();
+            } else {
+                int cnt = 0;
+                for (BlockEntry be : allBlocks) if (be.modId.equals(mod)) cnt++;
+                display = mod + " (" + cnt + ")";
+            }
+
+            int maxTxtW = dropdownW - 8;
+            if (font.width(display) > maxTxtW) {
+                while (display.length() > 3 && font.width(display + "...") > maxTxtW)
+                    display = display.substring(0, display.length() - 1);
+                display += "...";
+            }
+
+            int color = isSel ? 0xFFFF55 : (hov ? 0xFFFFFF : 0xBBBBBB);
+            drawString(poseStack, this.font, (isSel ? "\u25B6 " : "  ") + display,
+                    dropdownX + 4, iy + 2, color);
+        }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+     *  MOUSE HANDLING (dropdown intercept)
+     * ═══════════════════════════════════════════════════════════════════ */
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (modDropdownOpen) {
+            int itemH = 14;
+            int maxVis = Math.min(dropdownItems.size(), (this.height - dropdownY - 20) / itemH);
+            int ddH = maxVis * itemH + 4;
+
+            if (mx >= dropdownX && mx < dropdownX + dropdownW
+                    && my >= dropdownY && my < dropdownY + ddH) {
+                int idx = (int) ((my - dropdownY - 2) / itemH);
+                if (idx >= 0 && idx < maxVis) {
+                    selectModFromDropdown(dropdownItems.get(idx));
+                    return true;
+                }
+            }
+            modDropdownOpen = false;
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+     *  CLOSE
+     * ═══════════════════════════════════════════════════════════════════ */
+
+    private void closeAndReturn() {
+        parent.refreshList();
+        if (this.minecraft != null) this.minecraft.setScreen(parent);
+    }
+
+    @Override
+    public void onClose() {
+        closeAndReturn();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+     *  DATA CLASS
+     * ═══════════════════════════════════════════════════════════════════ */
+
+    private static class BlockEntry {
+        final String fullId;
+        final String modId;
+        final Block block;
+        final ItemStack icon;
+        final Component name;
+        final boolean isOre;
+        boolean enabled;
+
+        BlockEntry(String fullId, String modId, Block block, ItemStack icon,
+                   Component name, boolean isOre, boolean enabled) {
+            this.fullId = fullId;
+            this.modId = modId;
+            this.block = block;
+            this.icon = icon;
+            this.name = name;
+            this.isOre = isOre;
+            this.enabled = enabled;
+        }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+     *  BLOCK LIST WIDGET with gradient edges + mod headers
+     * ═══════════════════════════════════════════════════════════════════ */
+
+    @Environment(EnvType.CLIENT)
+    private class BlockListWidget extends ObjectSelectionList<BlockListWidget.BlockRow> {
+        private final int centerX;
+
+        public BlockListWidget(Minecraft mc, int w, int top, int bot, int itemH, int cx) {
+            super(mc, w, bot, top, bot, itemH);
+            this.centerX = cx;
+            this.setRenderBackground(false);
+            this.setRenderTopAndBottom(false);
+            refreshEntries();
+        }
+
+        void refreshEntries() {
+            this.clearEntries();
+            String lastMod = null;
+            for (BlockEntry entry : filteredBlocks) {
+                // Insert mod group header
+                if (!entry.modId.equals(lastMod)) {
+                    this.addEntry(new BlockRow(null, entry.modId));
+                    lastMod = entry.modId;
+                }
+                // Skip entries for collapsed mods
+                if (!collapsedMods.contains(entry.modId)) {
+                    this.addEntry(new BlockRow(entry, null));
+                }
+            }
+        }
+
+        @Override
+        public void render(PoseStack poseStack, int mx, int my, float pt) {
+            super.render(poseStack, mx, my, pt);
+            int w = OreBrowserScreen.this.width;
+            // Gradient fade at top edge (12px)
+            for (int i = 0; i < 12; i++) {
+                int a = (int)(200 * (1.0f - (float)i / 12));
+                fill(poseStack, 0, this.y0 + i, w, this.y0 + i + 1, (a << 24) | 0x101010);
+            }
+            // Gradient fade at bottom edge (12px)
+            for (int i = 0; i < 12; i++) {
+                int a = (int)(200 * ((float)(i + 1) / 12));
+                fill(poseStack, 0, this.y1 - 12 + i, w, this.y1 - 12 + i + 1, (a << 24) | 0x101010);
+            }
+            // Accent border lines
+            fill(poseStack, 0, this.y0, w, this.y0 + 1, 0x50FFAA00);
+            fill(poseStack, 0, this.y1 - 1, w, this.y1, 0x50FFAA00);
+        }
+
+        @Override
+        public int getRowWidth() { return Math.min(390, this.width - 20); }
+
+        @Override
+        protected int getScrollbarPosition() { return centerX + getRowWidth() / 2 + 4; }
+
+        @Environment(EnvType.CLIENT)
+        private class BlockRow extends ObjectSelectionList.Entry<BlockRow> {
+            private final BlockEntry entry;
+            private final String modHeader;
+
+            BlockRow(BlockEntry entry, String modHeader) {
+                this.entry = entry;
+                this.modHeader = modHeader;
+            }
+
+            @Override
+            public void render(PoseStack poseStack, int idx, int top, int left,
+                               int width, int height, int mx, int my, boolean hov, float pt) {
+
+                // ── Mod group header ──
+                if (entry == null && modHeader != null) {
+                    boolean collapsed = collapsedMods.contains(modHeader);
+                    fill(poseStack, left, top, left + width, top + height, 0x30FFAA00);
+                    fill(poseStack, left, top + height - 1, left + width, top + height, 0x40FFAA00);
+
+                    int modCount = 0, modEnabled = 0;
+                    for (BlockEntry be : filteredBlocks) {
+                        if (be.modId.equals(modHeader)) { modCount++; if (be.enabled) modEnabled++; }
+                    }
+                    String arrow = collapsed ? "\u25B6" : "\u25BC";
+                    String label = arrow + " " + modHeader + "  (" + modEnabled + "/" + modCount + ")";
+                    drawString(poseStack, font,
+                            Component.literal(label).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
+                            left + 4, top + (height - 8) / 2, C_GOLD);
+                    return;
+                }
+
+                if (entry == null) return;
+
+                // ── Block entry row ──
+                int bg;
+                if (hov) {
+                    bg = 0x40FFFFFF;
+                } else if (entry.enabled) {
+                    bg = 0x20005500;
+                } else {
+                    bg = idx % 2 == 0 ? 0x12FFFFFF : 0x08FFFFFF;
+                }
+                fill(poseStack, left, top, left + width, top + height, bg);
+
+                // Left accent bar
+                int accentColor = entry.enabled ? 0xC055FF55 : (entry.isOre ? 0xC0FFAA00 : 0x30FFFFFF);
+                fill(poseStack, left, top, left + 2, top + height, accentColor);
+
+                // Status icon
+                if (entry.enabled) {
+                    drawString(poseStack, font, "\u2714", left + 4, top + 6, 0xFF55FF55);
+                } else if (entry.isOre) {
+                    drawString(poseStack, font, "\u25C6", left + 4, top + 6, 0xFFFFAA00);
+                }
+
+                // Block icon
+                int iconX = left + 14;
+                int iconY = top + 3;
+                if (!entry.icon.isEmpty()) {
+                    minecraft.getItemRenderer().renderAndDecorateItem(entry.icon, iconX, iconY);
+                }
+
+                // Block name
+                int textX = iconX + 20;
+                ChatFormatting nameFmt = entry.enabled ? ChatFormatting.GREEN
+                        : (entry.isOre ? ChatFormatting.WHITE : ChatFormatting.GRAY);
+                drawString(poseStack, font, entry.name.copy().withStyle(nameFmt),
+                        textX, top + 2, C_WHITE);
+
+                // Block ID (second line)
+                String shortId = entry.fullId;
+                Component idComp = Component.literal(shortId).withStyle(ChatFormatting.DARK_GRAY);
+                drawString(poseStack, font, idComp, textX, top + 12, 0x666666);
+
+                // Mod badge (right side)
+                String modBadge = "[" + entry.modId + "]";
+                int modW = font.width(modBadge);
+                drawString(poseStack, font, modBadge, left + width - modW - 2, top + 6, 0x555555);
+
+                // ORE tag for unselected ore blocks
+                if (entry.isOre && !entry.enabled) {
+                    String oreTag = "ORE";
+                    int tagW = font.width(oreTag);
+                    int tagX = left + width - modW - tagW - 8;
+                    drawString(poseStack, font,
+                            Component.literal(oreTag).withStyle(ChatFormatting.GOLD),
+                            tagX, top + 6, C_GOLD);
+                }
+
+                // ── Tooltip (set pending, rendered outside scissor) ──
+                if (hov && mx >= left && mx <= left + width && my >= top && my <= top + height) {
+                    List<Component> tips = new ArrayList<>();
+                    tips.add(entry.name.copy().withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+                    tips.add(Component.literal(entry.fullId).withStyle(ChatFormatting.GRAY));
+                    tips.add(Component.empty());
+
+                    if (entry.isOre) {
+                        tips.add(Component.translatable("gui.compactores.browser.tooltip.detected_ore")
+                                .withStyle(ChatFormatting.GOLD));
+                    }
+
+                    CompactOre oreData = CompactOreRegistry.getOreByBaseBlock(entry.fullId);
+                    if (oreData != null) {
+                        tips.add(Component.translatable("item.compactores.tooltip.drops",
+                                oreData.getMinRolls(), oreData.getMaxRolls()).withStyle(ChatFormatting.GOLD));
+                        int pctChance = Math.round(oreData.getSpawnProbability() * 100);
+                        tips.add(Component.translatable("item.compactores.tooltip.spawn_chance",
+                                pctChance + "%").withStyle(ChatFormatting.GREEN));
+                    }
+
+                    if (entry.enabled) {
+                        tips.add(Component.translatable("gui.compactores.browser.tooltip.enabled")
+                                .withStyle(ChatFormatting.GREEN));
+                    } else {
+                        tips.add(Component.translatable("gui.compactores.browser.tooltip.disabled")
+                                .withStyle(ChatFormatting.DARK_GRAY));
+                    }
+                    tips.add(Component.translatable("gui.compactores.oreconfig.tooltip.row_click")
+                            .withStyle(ChatFormatting.DARK_GRAY));
+
+                    OreBrowserScreen.this.pendingListTooltip = tips;
+                    OreBrowserScreen.this.pendingTipX = mx;
+                    OreBrowserScreen.this.pendingTipY = my;
+                }
+            }
+
+            @Override
+            public boolean mouseClicked(double mx, double my, int btn) {
+                if (btn == 0 && entry == null && modHeader != null) {
+                    // Toggle collapse
+                    if (collapsedMods.contains(modHeader)) {
+                        collapsedMods.remove(modHeader);
+                    } else {
+                        collapsedMods.add(modHeader);
+                    }
+                    if (blockList != null) blockList.refreshEntries();
+                    return true;
+                }
+                if (btn == 0 && entry != null) {
+                    entry.enabled = !entry.enabled;
+                    if (entry.enabled) {
+                        parent.addOrEnable(entry.fullId);
+                        addedCount++;
+                    } else {
+                        parent.disableOre(entry.fullId);
+                    }
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public Component getNarration() {
+                return entry != null ? entry.name : Component.literal(modHeader != null ? modHeader : "");
+            }
+        }
+    }
+}
