@@ -28,7 +28,7 @@ Port of [Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores
 
 ## 📑 Navigation
 
-| | | |
+| Section | Section | Section |
 | :--- | :--- | :--- |
 | [📖 Description](#-description) | [✨ Features](#-features) | [📂 Supported Versions](#-supported-versions) |
 | [📥 Installation](#-installation) | [🖼️ Gallery](#%EF%B8%8F-gallery) | [🔧 Configuration](#-configuration) |
