@@ -270,7 +270,9 @@
 
 <br>
 
-Полная инструкция: [Руководство по сборке](BUILDING_RU.md).
+Полная инструкция:
+
+[![Руководство по сборке](https://img.shields.io/badge/Руководство_по_сборке-RU-27AE60?style=for-the-badge&logo=gradle&logoColor=white)](BUILDING_RU.md)
 
 ```bash
 git clone https://github.com/Xanixsl/Compact-Ores-Port.git
@@ -342,7 +344,14 @@ Compact-Ores-Port/
 
 ### 📚 Документация
 
-[English README](../README.md) · [История изменений](CHANGELOG_RU.md) · [Changelog](CHANGELOG.md) · [Сборка](BUILDING_RU.md) · [Building](BUILDING.md) · [Участие](CONTRIBUTING_RU.md) · [Contributing](CONTRIBUTING.md) · [Лицензия](LICENSE)
+[![README EN](https://img.shields.io/badge/README-English-white?style=flat-square&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2MCAzMCI+PHJlY3Qgd2lkdGg9IjYwIiBoZWlnaHQ9IjMwIiBmaWxsPSIjMDEyMTY5Ii8+PHBhdGggZD0iTTAsMEw2MCwzME0wLDMwTDYwLDAiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2Ii8+PHBhdGggZD0iTTAsMEw2MCwzME0wLDMwTDYwLDAiIHN0cm9rZT0iI0M4MTAyRSIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTMwLDBWMzBNMCwxNUg2MCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEwIi8+PHBhdGggZD0iTTMwLDBWMzBNMCwxNUg2MCIgc3Ryb2tlPSIjQzgxMDJFIiBzdHJva2Utd2lkdGg9IjYiLz48L3N2Zz4=)](../README.md)
+[![История изменений](https://img.shields.io/badge/Changelog-RU-2E86C1?style=flat-square&logo=git&logoColor=white)](CHANGELOG_RU.md)
+[![Changelog](https://img.shields.io/badge/Changelog-EN-2E86C1?style=flat-square&logo=git&logoColor=white)](CHANGELOG.md)
+[![Сборка](https://img.shields.io/badge/Building-RU-27AE60?style=flat-square&logo=gradle&logoColor=white)](BUILDING_RU.md)
+[![Building](https://img.shields.io/badge/Building-EN-27AE60?style=flat-square&logo=gradle&logoColor=white)](BUILDING.md)
+[![Участие](https://img.shields.io/badge/Contributing-RU-8E44AD?style=flat-square&logo=github&logoColor=white)](CONTRIBUTING_RU.md)
+[![Contributing](https://img.shields.io/badge/Contributing-EN-8E44AD?style=flat-square&logo=github&logoColor=white)](CONTRIBUTING.md)
+[![Лицензия](https://img.shields.io/badge/License-MIT-3DA639?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
 </div>
 

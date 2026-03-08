@@ -274,7 +274,9 @@ A: Toggle "Color Difference Mode" in config. Report if persists.
 
 <br>
 
-See the full [Building Guide](docs/BUILDING.md).
+See the full guide:
+
+[![Building Guide](https://img.shields.io/badge/Building_Guide-EN-27AE60?style=for-the-badge&logo=gradle&logoColor=white)](docs/BUILDING.md)
 
 ```bash
 git clone https://github.com/Xanixsl/Compact-Ores-Port.git
@@ -346,7 +348,14 @@ Compact-Ores-Port/
 
 ### 📚 Documentation
 
-[Russian README](docs/README_RU.md) · [Changelog](docs/CHANGELOG.md) · [История изменений](docs/CHANGELOG_RU.md) · [Building](docs/BUILDING.md) · [Сборка](docs/BUILDING_RU.md) · [Contributing](docs/CONTRIBUTING.md) · [Участие](docs/CONTRIBUTING_RU.md) · [License](docs/LICENSE)
+[![README RU](https://img.shields.io/badge/README-Русский-white?style=flat-square&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5IDYiPjxyZWN0IHdpZHRoPSI5IiBoZWlnaHQ9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB5PSIyIiB3aWR0aD0iOSIgaGVpZ2h0PSIyIiBmaWxsPSIjMDA1MkI0Ii8+PHJlY3QgeT0iNCIgd2lkdGg9IjkiIGhlaWdodD0iMiIgZmlsbD0iI0QwMjAyOCIvPjwvc3ZnPg==)](docs/README_RU.md)
+[![Changelog](https://img.shields.io/badge/Changelog-EN-2E86C1?style=flat-square&logo=git&logoColor=white)](docs/CHANGELOG.md)
+[![Changelog RU](https://img.shields.io/badge/Changelog-RU-2E86C1?style=flat-square&logo=git&logoColor=white)](docs/CHANGELOG_RU.md)
+[![Building](https://img.shields.io/badge/Building-EN-27AE60?style=flat-square&logo=gradle&logoColor=white)](docs/BUILDING.md)
+[![Building RU](https://img.shields.io/badge/Building-RU-27AE60?style=flat-square&logo=gradle&logoColor=white)](docs/BUILDING_RU.md)
+[![Contributing](https://img.shields.io/badge/Contributing-EN-8E44AD?style=flat-square&logo=github&logoColor=white)](docs/CONTRIBUTING.md)
+[![Contributing RU](https://img.shields.io/badge/Contributing-RU-8E44AD?style=flat-square&logo=github&logoColor=white)](docs/CONTRIBUTING_RU.md)
+[![License](https://img.shields.io/badge/License-MIT-3DA639?style=flat-square&logo=opensourceinitiative&logoColor=white)](docs/LICENSE)
 
 </div>
 
