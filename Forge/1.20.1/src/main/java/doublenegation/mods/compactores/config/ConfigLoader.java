@@ -1,5 +1,6 @@
 package doublenegation.mods.compactores.config;
 
+import doublenegation.mods.compactores.AutoDiscoveryCache;
 import doublenegation.mods.compactores.CompactOre;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -56,6 +57,7 @@ public class ConfigLoader {
         // Build ores
         List<CompactOre> result = new ArrayList<>();
         Set<String> seenOres = new HashSet<>();
+        Set<String> disabled = AutoDiscoveryCache.loadDisabled();
 
         for (ConfigFile cf : configFiles) {
             Map<String, Object> localConfig = cf.getLocalConfig();
@@ -66,6 +68,12 @@ public class ConfigLoader {
 
                 if (seenOres.contains(oreId)) {
                     LOGGER.warn("Duplicate ore definition: {} (skipping)", oreId);
+                    continue;
+                }
+
+                if (disabled.contains(oreId)) {
+                    LOGGER.debug("Skipping disabled ore: {}", oreId);
+                    seenOres.add(oreId);
                     continue;
                 }
 
@@ -184,6 +192,26 @@ public class ConfigLoader {
     private static float toFloat(Object o) {
         if (o instanceof Number n) return n.floatValue();
         return Float.parseFloat(o.toString());
+    }
+
+    /**
+     * Mod ids that have a TOML file in the config directory. Used by the
+     * startup merger to distinguish an intentionally removed ore from one
+     * that has simply not been discovered yet.
+     */
+    public static Set<String> getConfiguredMods() {
+        Set<String> mods = new HashSet<>();
+        Path configDir = FMLPaths.CONFIGDIR.get().resolve(CONFIG_DIR);
+        if (!Files.exists(configDir)) return mods;
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(configDir, "*.toml")) {
+            for (Path file : stream) {
+                String name = file.getFileName().toString().replace(".toml", "");
+                if (!"_global".equals(name)) mods.add(name);
+            }
+        } catch (IOException e) {
+            LOGGER.warn("Failed to list configured mods: {}", e.getMessage());
+        }
+        return mods;
     }
 
     /**

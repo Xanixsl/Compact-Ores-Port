@@ -4,6 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -54,7 +55,26 @@ public class CompactOreRegistry {
 
     private static final Set<String> REGISTERED_NAMES = new LinkedHashSet<>();
 
+    /**
+     * Base blocks which must never be auto-registered: disabled in the Ore
+     * Config screen, or removed from an existing mod TOML config. Checked in
+     * Phase 1, Phase 2 and hot-reload so a restart cannot resurrect them.
+     */
+    private static final Set<String> SUPPRESSED_BASE_IDS = new LinkedHashSet<>();
+
     private static List<CompactOre> allOres = Collections.emptyList();
+
+    public static void setSuppressedBaseIds(Set<String> baseBlockIds) {
+        SUPPRESSED_BASE_IDS.clear();
+        if (baseBlockIds != null) SUPPRESSED_BASE_IDS.addAll(baseBlockIds);
+        if (!SUPPRESSED_BASE_IDS.isEmpty()) {
+            LOGGER.info("Compact Ores: {} ores are explicitly disabled/suppressed", SUPPRESSED_BASE_IDS.size());
+        }
+    }
+
+    public static boolean isSuppressed(String baseBlockId) {
+        return baseBlockId != null && SUPPRESSED_BASE_IDS.contains(baseBlockId);
+    }
 
     // ═══════════════════════════════════════════════════════════════════
     //  Phase 1 — Config-based registration (mod constructor)
@@ -65,9 +85,17 @@ public class CompactOreRegistry {
      * Called during mod construction with the merged list (config + cache + JAR scan).
      */
     public static void registerAll(List<CompactOre> ores) {
-        allOres = new ArrayList<>(ores);
-
+        List<CompactOre> enabled = new ArrayList<>();
         for (CompactOre ore : ores) {
+            if (isSuppressed(ore.getBaseBlockId())) {
+                LOGGER.debug("Skipping suppressed ore at registration: {}", ore.getBaseBlockId());
+                continue;
+            }
+            enabled.add(ore);
+        }
+        allOres = enabled;
+
+        for (CompactOre ore : enabled) {
             String name = ore.getResourceName();
 
             if (REGISTERED_NAMES.contains(name)) {
@@ -119,11 +147,16 @@ public class CompactOreRegistry {
                 ResourceLocation blockId = entry.getKey().location();
                 Block block = entry.getValue();
 
+                if (block instanceof EntityBlock) continue;
+
                 // Skip our own blocks and vanilla
                 if (CompactOres.MOD_ID.equals(blockId.getNamespace())) continue;
                 if ("minecraft".equals(blockId.getNamespace())) continue;
 
                 String resourceName = "compactore__" + blockId.toString().replace(":", "__");
+
+                // Explicitly disabled or removed from config
+                if (isSuppressed(blockId.toString())) continue;
 
                 // Already registered by Phase 1 (config/cache/JAR scan)
                 if (REGISTERED_NAMES.contains(resourceName)) continue;
@@ -208,6 +241,7 @@ public class CompactOreRegistry {
         Set<String> knownBaseIds = new HashSet<>();
         for (CompactOre ore : allOres) knownBaseIds.add(ore.getBaseBlockId());
         for (CompactOre ore : PHASE2_ORES) {
+            if (isSuppressed(ore.getBaseBlockId())) continue;
             if (!knownBaseIds.contains(ore.getBaseBlockId())) {
                 allOres.add(ore);
                 knownBaseIds.add(ore.getBaseBlockId());
@@ -223,16 +257,19 @@ public class CompactOreRegistry {
     public static void updateOreData(List<CompactOre> newOres) {
         ORE_BY_BASE_BLOCK.clear();
         ORE_BY_RESOURCE_NAME.clear();
+        List<CompactOre> active = new ArrayList<>();
         for (CompactOre ore : newOres) {
+            if (isSuppressed(ore.getBaseBlockId())) continue;
             if (!REGISTERED_NAMES.contains(ore.getResourceName())) {
                 LOGGER.debug("Ore {} has no registered block (will need restart)", ore.getResourceName());
             }
             ORE_BY_BASE_BLOCK.put(ore.getBaseBlockId(), ore);
             ORE_BY_RESOURCE_NAME.put(ore.getResourceName(), ore);
+            active.add(ore);
         }
-        allOres = newOres;
+        allOres = active;
         LOGGER.info("Compact Ores Port: Updated ore data — {} total, {} registered",
-                newOres.size(), REGISTERED_NAMES.size());
+                active.size(), REGISTERED_NAMES.size());
     }
 
     public static Block getBlockInstance(String resourceName) {

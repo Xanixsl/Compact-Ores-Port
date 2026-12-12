@@ -131,6 +131,14 @@ public class CompactOres {
         compactOres = ConfigLoader.loadOres();
         configOreCount = compactOres.size();
         LOGGER.info("Step 1: Loaded {} ores from TOML configs", configOreCount);
+
+        // Explicitly disabled ores, plus auto-discovered ores from a mod
+        // that already has a TOML file but whose section was removed. Both
+        // must survive restarts instead of being resurrected by cache/JAR.
+        Set<String> suppressed = new LinkedHashSet<>(AutoDiscoveryCache.loadDisabled());
+        Set<String> configuredMods = ConfigLoader.getConfiguredMods();
+        Set<String> configuredIds = new HashSet<>();
+        for (CompactOre ore : compactOres) configuredIds.add(ore.getBaseBlockId());
         for (CompactOre ore : compactOres) {
             LOGGER.info("  CONFIG: {} → {}", ore.getBaseBlockId(), ore.getResourceName());
         }
@@ -144,6 +152,14 @@ public class CompactOres {
                 knownBaseIds.add(ore.getBaseBlockId());
             }
             for (AutoDiscoveryCache.OreEntry entry : discovered) {
+                if (suppressed.contains(entry.blockId)) continue;
+                String modId = entry.blockId.contains(":")
+                        ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";
+                if (configuredMods.contains(modId) && !configuredIds.contains(entry.blockId)) {
+                    suppressed.add(entry.blockId);
+                    LOGGER.info("  CACHE-: {} (disabled or removed from config)", entry.blockId);
+                    continue;
+                }
                 if (!knownBaseIds.contains(entry.blockId)) {
                     compactOres.add(AutoDiscoveryCache.toCompactOre(entry));
                     knownBaseIds.add(entry.blockId);
@@ -166,6 +182,14 @@ public class CompactOres {
                 knownBaseIds2.add(ore.getBaseBlockId());
             }
             for (AutoDiscoveryCache.OreEntry entry : jarOres) {
+                if (suppressed.contains(entry.blockId)) continue;
+                String modId = entry.blockId.contains(":")
+                        ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";
+                if (configuredMods.contains(modId) && !configuredIds.contains(entry.blockId)) {
+                    suppressed.add(entry.blockId);
+                    LOGGER.info("  JAR-: {} (disabled or removed from config)", entry.blockId);
+                    continue;
+                }
                 if (!knownBaseIds2.contains(entry.blockId)) {
                     compactOres.add(AutoDiscoveryCache.toCompactOre(entry));
                     knownBaseIds2.add(entry.blockId);
@@ -180,6 +204,7 @@ public class CompactOres {
         }
 
         // ─── Step 3: Register all blocks/items ─────────────────────────
+        CompactOreRegistry.setSuppressedBaseIds(suppressed);
         CompactOreRegistry.registerAll(compactOres);
         totalRegistered = compactOres.size();
         LOGGER.info("Step 3: Registered {} compact ore blocks+items via DeferredRegister",
@@ -245,6 +270,7 @@ public class CompactOres {
                 Set<String> knownBaseIds = new HashSet<>();
                 for (CompactOre ore : compactOres) knownBaseIds.add(ore.getBaseBlockId());
                 for (AutoDiscoveryCache.OreEntry entry : allFoundOres) {
+                    if (CompactOreRegistry.isSuppressed(entry.blockId)) continue;
                     if (!knownBaseIds.contains(entry.blockId)) {
                         fullList.add(AutoDiscoveryCache.toCompactOre(entry));
                         knownBaseIds.add(entry.blockId);
@@ -257,6 +283,7 @@ public class CompactOres {
                 for (CompactOre ore : compactOres) registeredBases.add(ore.getBaseBlockId());
                 needRestartNames = new ArrayList<>();
                 for (AutoDiscoveryCache.OreEntry entry : allFoundOres) {
+                    if (CompactOreRegistry.isSuppressed(entry.blockId)) continue;
                     if (!registeredBases.contains(entry.blockId)) {
                         needRestartNames.add(entry.blockId);
                     }
@@ -488,12 +515,24 @@ public class CompactOres {
             // Step 1: Reload TOML configs
             List<CompactOre> reloaded = ConfigLoader.loadOres();
 
+            Set<String> suppressed = new LinkedHashSet<>(AutoDiscoveryCache.loadDisabled());
+            Set<String> configuredMods = ConfigLoader.getConfiguredMods();
+            Set<String> configuredIds = new HashSet<>();
+            for (CompactOre ore : reloaded) configuredIds.add(ore.getBaseBlockId());
+
             // Step 2: Merge from auto-discovery cache
             List<AutoDiscoveryCache.OreEntry> cached = AutoDiscoveryCache.load();
             Set<String> knownBaseIds = new HashSet<>();
             for (CompactOre ore : reloaded) knownBaseIds.add(ore.getBaseBlockId());
             int mergedFromCache = 0;
             for (AutoDiscoveryCache.OreEntry entry : cached) {
+                if (suppressed.contains(entry.blockId)) continue;
+                String modId = entry.blockId.contains(":")
+                        ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";
+                if (configuredMods.contains(modId) && !configuredIds.contains(entry.blockId)) {
+                    suppressed.add(entry.blockId);
+                    continue;
+                }
                 if (!knownBaseIds.contains(entry.blockId)) {
                     reloaded.add(AutoDiscoveryCache.toCompactOre(entry));
                     knownBaseIds.add(entry.blockId);
@@ -505,6 +544,13 @@ public class CompactOres {
             List<AutoDiscoveryCache.OreEntry> scanned = ModdedOreScanner.scanRegistry();
             int mergedFromScan = 0;
             for (AutoDiscoveryCache.OreEntry entry : scanned) {
+                if (suppressed.contains(entry.blockId)) continue;
+                String modId = entry.blockId.contains(":")
+                        ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";
+                if (configuredMods.contains(modId) && !configuredIds.contains(entry.blockId)) {
+                    suppressed.add(entry.blockId);
+                    continue;
+                }
                 if (!knownBaseIds.contains(entry.blockId)) {
                     reloaded.add(AutoDiscoveryCache.toCompactOre(entry));
                     knownBaseIds.add(entry.blockId);
@@ -517,6 +563,7 @@ public class CompactOres {
 
             // Step 5: Update runtime data
             compactOres = reloaded;
+            CompactOreRegistry.setSuppressedBaseIds(suppressed);
             CompactOreRegistry.updateOreData(reloaded);
             CompactOreWorldGen.init(reloaded);
 

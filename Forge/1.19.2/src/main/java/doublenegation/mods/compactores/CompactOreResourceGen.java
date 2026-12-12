@@ -532,7 +532,7 @@ public class CompactOreResourceGen {
         Graphics2D g = result.createGraphics();
 
         // Step 1: Draw original ore texture as base
-        g.drawImage(oreImg.getSubimage(0, 0, width, height), 0, 0, null);
+        g.drawImage(rockImg, 0, 0, width, height, null);
 
         // Step 2: Overlay borderline layer at 50% alpha in 4 positions
         Composite saved = g.getComposite();

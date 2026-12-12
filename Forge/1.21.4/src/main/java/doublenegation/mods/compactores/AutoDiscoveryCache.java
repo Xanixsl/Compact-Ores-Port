@@ -66,6 +66,10 @@ public class AutoDiscoveryCache {
             String json = Files.readString(path);
             List<OreEntry> entries = GSON.fromJson(json, LIST_TYPE);
             if (entries != null && !entries.isEmpty()) {
+                Set<String> disabled = loadDisabledOres();
+                if (!disabled.isEmpty()) {
+                    entries.removeIf(e -> disabled.contains(e.blockId));
+                }
                 LOGGER.info("Compact Ores: Loaded {} auto-discovered ores from cache", entries.size());
                 return entries;
             }
@@ -88,6 +92,46 @@ public class AutoDiscoveryCache {
             LOGGER.info("Compact Ores: Saved {} auto-discovered ores to cache", entries.size());
         } catch (IOException e) {
             LOGGER.error("Failed to write auto-discovery cache", e);
+        }
+    }
+
+
+    // ── Explicitly disabled ores ───────────────────────────────────────
+    // Written by the Ore Configuration screen. Auto-discovery must never
+    // resurrect these blocks after a restart.
+    private static Path getDisabledPath() {
+        return FMLPaths.CONFIGDIR.get().resolve("compactores").resolve("disabled_ores.txt");
+    }
+
+    public static Set<String> loadDisabledOres() {
+        Path path = getDisabledPath();
+        if (!Files.exists(path)) return new HashSet<>();
+        try {
+            Set<String> result = new HashSet<>();
+            for (String line : Files.readAllLines(path)) {
+                line = line.trim();
+                if (!line.isEmpty() && !line.startsWith("#")) result.add(line);
+            }
+            if (!result.isEmpty()) LOGGER.info("Loaded {} disabled ore IDs", result.size());
+            return result;
+        } catch (Exception e) {
+            LOGGER.warn("Failed to read disabled_ores.txt: {}", e.getMessage());
+            return new HashSet<>();
+        }
+    }
+
+    public static void saveDisabledOres(Set<String> ids) {
+        Path path = getDisabledPath();
+        try {
+            Files.createDirectories(path.getParent());
+            List<String> lines = new ArrayList<>();
+            lines.add("# Compact Ores Port - disabled ore IDs");
+            lines.add("# These blocks are never auto-discovered or registered");
+            ids.stream().sorted().forEach(lines::add);
+            Files.write(path, lines);
+            LOGGER.info("Saved {} disabled ore IDs", ids.size());
+        } catch (IOException e) {
+            LOGGER.error("Failed to write disabled_ores.txt", e);
         }
     }
 

@@ -4,6 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -111,6 +112,7 @@ public class CompactOreRegistry {
     public static void onRegisterEvent(RegisterEvent event) {
         // ── Register blocks ──
         event.register(Registries.BLOCK, helper -> {
+            Set<String> disabled = AutoDiscoveryCache.loadDisabledOres();
             // Snapshot the entries to avoid ConcurrentModificationException —
             // helper.register() modifies the same registry we're iterating
             var snapshot = new ArrayList<>(ForgeRegistries.BLOCKS.getEntries());
@@ -118,6 +120,9 @@ public class CompactOreRegistry {
             for (var entry : snapshot) {
                 ResourceLocation blockId = entry.getKey().location();
                 Block block = entry.getValue();
+
+                if (block instanceof EntityBlock) continue;
+                if (disabled.contains(blockId.toString())) continue;
 
                 // Skip our own blocks and vanilla
                 if (CompactOres.MOD_ID.equals(blockId.getNamespace())) continue;

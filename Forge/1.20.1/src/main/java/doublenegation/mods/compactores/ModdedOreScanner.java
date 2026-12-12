@@ -4,6 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -145,6 +146,7 @@ public class ModdedOreScanner {
         for (var entry : ForgeRegistries.BLOCKS.getEntries()) {
             ResourceLocation blockId = entry.getKey().location();
             Block block = entry.getValue();
+            if (block instanceof EntityBlock) { skipped++; continue; }
             String modId = blockId.getNamespace();
 
             // Skip vanilla and our own blocks
@@ -239,6 +241,7 @@ public class ModdedOreScanner {
      * Full isLikelyOre check including tag + name heuristic.
      */
     public static boolean isLikelyOre(Block block, ResourceLocation blockId) {
+        if (block instanceof EntityBlock) return false;
         try {
             if (block.defaultBlockState().is(FORGE_ORES_TAG)) return true;
         } catch (Exception ignored) {}
@@ -270,9 +273,11 @@ public class ModdedOreScanner {
         }
 
         // Group new ores by mod ID
+        Set<String> disabled = AutoDiscoveryCache.loadDisabled();
         Map<String, List<AutoDiscoveryCache.OreEntry>> newOresByMod = new LinkedHashMap<>();
         for (AutoDiscoveryCache.OreEntry entry : discoveredOres) {
             if (existingOreIds.contains(entry.blockId)) continue;
+            if (disabled.contains(entry.blockId) || CompactOreRegistry.isSuppressed(entry.blockId)) continue;
 
             String modId = entry.blockId.contains(":")
                     ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";

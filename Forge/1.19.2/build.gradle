@@ -15,7 +15,7 @@ apply plugin: 'eclipse'
 apply plugin: 'idea'
 apply plugin: 'maven-publish'
 
-version = '1.0.2-forge'
+version = '1.0.3-forge'
 group = 'doublenegation.mods.compactores'
 base { archivesName = 'compactores1.19.2' }
 

@@ -614,8 +614,12 @@ public class CompactOreResourceGen {
         BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = result.createGraphics();
 
-        // Step 1: Draw original ore texture as base
-        g.drawImage(oreImg.getSubimage(0, 0, width, height), 0, 0, null);
+        // Step 1: Draw the rock/background texture as the base.
+        // Some mods (e.g. Basic Nether Ores / Basic End Ores) ship ore
+        // textures as transparent overlays. Using the ore image as the base
+        // left that transparent background intact, so the compact block was
+        // see-through in hand and showed a solid colour in world.
+        g.drawImage(rockImg, 0, 0, width, height, null);
 
         // Step 2: Overlay borderline layer at 50% alpha in 4 positions
         Composite saved = g.getComposite();

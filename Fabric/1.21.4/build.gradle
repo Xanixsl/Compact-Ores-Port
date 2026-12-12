@@ -3,7 +3,7 @@ plugins {
     id 'maven-publish'
 }
 
-version = '1.0.0-fabric'
+version = '1.0.1-fabric'
 group = 'doublenegation.mods.compactores'
 base { archivesName = 'compactores1.21.4' }
 

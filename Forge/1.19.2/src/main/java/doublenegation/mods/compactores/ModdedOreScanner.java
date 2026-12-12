@@ -4,6 +4,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -146,6 +147,7 @@ public class ModdedOreScanner {
         for (var entry : ForgeRegistries.BLOCKS.getEntries()) {
             ResourceLocation blockId = entry.getKey().location();
             Block block = entry.getValue();
+            if (block instanceof EntityBlock) { skipped++; continue; }
             String modId = blockId.getNamespace();
 
             // Skip vanilla and our own blocks
@@ -213,6 +215,7 @@ public class ModdedOreScanner {
      * Full isLikelyOre check including tag (for use in screens etc.)
      */
     public static boolean isLikelyOre(Block block, ResourceLocation blockId) {
+        if (block instanceof EntityBlock) return false;
         try {
             if (block.defaultBlockState().is(FORGE_ORES_TAG)) return true;
         } catch (Exception ignored) {}

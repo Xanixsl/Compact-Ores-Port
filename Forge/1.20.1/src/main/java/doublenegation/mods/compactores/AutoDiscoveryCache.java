@@ -91,6 +91,40 @@ public class AutoDiscoveryCache {
         }
     }
 
+    private static final Type STRING_SET_TYPE = new TypeToken<Set<String>>() {}.getType();
+
+    private static Path getDisabledPath() {
+        return FMLPaths.CONFIGDIR.get().resolve("compactores").resolve("_disabled.json");
+    }
+
+    /**
+     * Load the explicit disabled-ore list written by the in-game Ore Config
+     * screen. Auto-discovery must not resurrect these blocks on the next
+     * launch; otherwise a disabled ore reappears after every restart.
+     */
+    public static Set<String> loadDisabled() {
+        Path path = getDisabledPath();
+        if (!Files.exists(path)) return Collections.emptySet();
+        try {
+            Set<String> ids = GSON.fromJson(Files.readString(path), STRING_SET_TYPE);
+            return ids != null ? new LinkedHashSet<>(ids) : Collections.emptySet();
+        } catch (Exception e) {
+            LOGGER.warn("Failed to read disabled-ore list: {}", e.getMessage());
+            return Collections.emptySet();
+        }
+    }
+
+    public static void saveDisabled(Set<String> ids) {
+        Path path = getDisabledPath();
+        try {
+            Files.createDirectories(path.getParent());
+            Files.writeString(path, GSON.toJson(ids, STRING_SET_TYPE));
+            LOGGER.info("Compact Ores: Saved {} disabled ores", ids.size());
+        } catch (IOException e) {
+            LOGGER.error("Failed to write disabled-ore list", e);
+        }
+    }
+
     /**
      * Convert an OreEntry to a CompactOre with sensible defaults.
      * Used during mod construction when the discovered ores don't have TOML configs.

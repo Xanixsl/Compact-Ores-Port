@@ -1,5 +1,6 @@
 package doublenegation.mods.compactores.config;
 
+import doublenegation.mods.compactores.AutoDiscoveryCache;
 import doublenegation.mods.compactores.CompactOre;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -56,6 +57,7 @@ public class ConfigLoader {
         // Build ores
         List<CompactOre> result = new ArrayList<>();
         Set<String> seenOres = new HashSet<>();
+        Set<String> disabled = AutoDiscoveryCache.loadDisabledOres();
 
         for (ConfigFile cf : configFiles) {
             Map<String, Object> localConfig = cf.getLocalConfig();
@@ -66,6 +68,12 @@ public class ConfigLoader {
 
                 if (seenOres.contains(oreId)) {
                     LOGGER.warn("Duplicate ore definition: {} (skipping)", oreId);
+                    continue;
+                }
+
+                if (disabled.contains(oreId)) {
+                    LOGGER.debug("Skipping disabled ore: {}", oreId);
+                    seenOres.add(oreId);
                     continue;
                 }
 
