@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 # Compact Ores Port
 
@@ -122,6 +122,6 @@ cd Forge/1.20.1
 
 ## Благодарности
 
-Порт: **[Xanixsl](https://github.com/Xanixsl)**.  
-Оригинал: **[Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores)** от **DoubleNegation**.  
+Порт: **[Xanixsl](https://github.com/Xanixsl)**.
+Оригинал: **[Compact Ores](https://www.curseforge.com/minecraft/mc-mods/compact-ores)** от **DoubleNegation**.
 Лицензия: [MIT](LICENSE).
