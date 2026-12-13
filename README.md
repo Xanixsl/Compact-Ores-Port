@@ -1,5 +1,5 @@
 <div align="center">
-
+`r`n<img src="https://github.com/user-attachments/assets/97fb6b18-e961-49e5-90b3-ffaf9f0aea2a" alt="Compact Ores Port" width="200">`r`n
 # Compact Ores Port
 
 **Rare compact ore variants with ×3–5 drops for Forge and Fabric**
