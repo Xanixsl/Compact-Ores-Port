@@ -1,15 +1,17 @@
 <div align="center">
 <img src="https://github.com/user-attachments/assets/97fb6b18-e961-49e5-90b3-ffaf9f0aea2a" alt="Compact Ores Port" width="200">
 
+# Compact Ores Port
+
 **Compact ore variants. &times;3&ndash;5 drops. For Forge &amp; Fabric.**
 
-MC 1.19.2 – 1.21.11 · 14 builds · English / Русский
+MC 1.19.2 &ndash; 1.21.11 &middot; 14 builds &middot; English / Русский
 
 [![GitHub Releases](https://img.shields.io/badge/Download-GitHub%20Releases-181717?style=for-the-badge&logo=github)](https://github.com/Xanixsl/Compact-Ores-Port/releases)
 [![CurseForge](https://img.shields.io/badge/CurseForge-Compact%20Ores%20Port-F16436?style=for-the-badge&logo=curseforge)](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port)
 [![License](https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge)](docs/LICENSE)
 
-[Русская документация](docs/README_RU.md) · [Issues](https://github.com/Xanixsl/Compact-Ores-Port/issues) · [Changelog](docs/CHANGELOG.md)
+[Russian documentation](docs/README_RU.md) &middot; [Issues](https://github.com/Xanixsl/Compact-Ores-Port/issues) &middot; [Changelog](docs/CHANGELOG.md)
 
 </div>
 
@@ -135,7 +137,7 @@ Forge/
 Fabric/
   1.19.2/ ... 1.21.11/
 docs/
-  README_RU.md
+[Russian documentation](docs/README_RU.md) &middot; [Issues](https://github.com/Xanixsl/Compact-Ores-Port/issues) &middot; [Changelog](docs/CHANGELOG.md)
   CHANGELOG.md
   CHANGELOG_RU.md
   RELEASE_1.0.6_FORGE.md
