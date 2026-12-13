@@ -49,7 +49,6 @@
 
 Работает с **ванильными и модовыми рудами** — мод обнаруживает их автоматически. Доступен для **Forge** и **Fabric** на **7 версиях Minecraft** (14 сборок).
 
-> 🔜 **Скоро**: планируется поддержка NeoForge — автор порта может приступить к разработке в ближайшее время.
 
 <details>
 <summary><b>🔬 Как это работает</b></summary>
@@ -123,9 +122,9 @@
 <tr>
 <td width="50%">
 
-### ⚒️ Forge / NeoForge
+### ⚒️ Forge
 
-1. Скачайте и установите [**Forge**](https://files.minecraftforge.net/) (MC 1.19-1.20) или [**NeoForge**](https://neoforged.net/) (MC 1.21+)
+1. Скачайте и установите [**Forge**](https://files.minecraftforge.net/) (MC 1.19-1.20)
 2. Скачайте `-forge.jar` с **[CurseForge](https://www.curseforge.com/minecraft/mc-mods/compact-ores-port/files)**
 3. Положите JAR в `.minecraft/mods/`
 4. Играйте!
@@ -318,7 +317,7 @@ Compact-Ores-Port/
 │   ├── CONTRIBUTING_RU.md    # Contributing (RU)
 │   └── LICENSE
 │
-├── Forge/                   # ⚒️ Все Forge/NeoForge версии
+├── Forge/                   # ⚒️ Все Forge версии
 │   ├── 1.19.2/ … 1.21.11/
 │
 ├── Fabric/                  # 🧵 Все Fabric версии

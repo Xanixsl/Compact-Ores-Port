@@ -112,11 +112,11 @@ foreach ($loader in @("Forge", "Fabric")) {
 - **Зависимости**: MinecraftForge (скачивается автоматически)
 - **NightConfig**: Предоставляется средой Forge (jar-in-jar не нужен)
 
-### NeoForge-версии (1.21.1+)
+### Forge 1.21.1+
 
 - **Система сборки**: NeoGradle или ModDevGradle
-- **Зависимости**: NeoForge (скачивается автоматически)
-- **NightConfig**: Предоставляется средой NeoForge
+- **Зависимости**: Forge (скачивается автоматически)
+- **NightConfig**: Предоставляется средой Forge
 
 ---
 
