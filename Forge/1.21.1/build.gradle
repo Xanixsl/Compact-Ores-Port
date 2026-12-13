@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
 }
 
-version = '1.0.2-forge'
+version = '1.0.3-forge'
 group = 'doublenegation.mods.compactores'
 base { archivesName = 'compactores1.21.1' }
 

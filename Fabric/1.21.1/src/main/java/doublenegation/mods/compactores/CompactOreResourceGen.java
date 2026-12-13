@@ -608,7 +608,7 @@ public class CompactOreResourceGen {
         BufferedImage result = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = result.createGraphics();
 
-        g.drawImage(oreImg.getSubimage(0, 0, width, height), 0, 0, null);
+        g.drawImage(rockImg, 0, 0, width, height, null);
 
         Composite saved = g.getComposite();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));

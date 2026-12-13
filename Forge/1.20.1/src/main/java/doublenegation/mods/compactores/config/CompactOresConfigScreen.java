@@ -4,13 +4,21 @@ import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import doublenegation.mods.compactores.CompactOre;
 import doublenegation.mods.compactores.CompactOreRegistry;
 import doublenegation.mods.compactores.CompactOreResourceGen;
+import doublenegation.mods.compactores.CompactOreState;
 import doublenegation.mods.compactores.CompactOres;
+import doublenegation.mods.compactores.CompactUi;
+import doublenegation.mods.compactores.ModernButton;
+import doublenegation.mods.compactores.OreConfigScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -56,6 +64,7 @@ public class CompactOresConfigScreen extends Screen {
     private static final int     DEF_COLOR_DIFF   = -3;
     private static final boolean DEF_LATE_GEN     = false;
     private static final boolean DEF_USE_GETDROPS = false;
+    private static final int     DEF_FORTUNE_CAP  = 10;
 
     // ── Colors ─────────────────────────────────────────────────────────
     private static final int C_GOLD   = 0xFFAA00;
@@ -79,17 +88,21 @@ public class CompactOresConfigScreen extends Screen {
     private int     maxOreLayerColorDiff;
     private boolean lateGeneration;
     private boolean useGetDrops;
+    private int     fortuneCap;
 
     // ── Widgets ────────────────────────────────────────────────────────
     private Button minRollsBtn, maxRollsBtn;
     private Button spawnProbBtn, retrogenBtn;
     private Button genTexBtn, colorDiffBtn;
-    private Button lateGenBtn, useGetDropsBtn;
+    private Button lateGenBtn, useGetDropsBtn, fortuneCapBtn;
     private Button resetBtn, saveBtn;
     private OreListWidget oreList;
+    private ModernButton oresTabBtn, settingsTabBtn;
 
     // ── Layout cache ───────────────────────────────────────────────────
-    private int panelW, panelLeft;
+    private int panelW, panelLeft, panelTop, panelH, listTop, listBottom, footerY;
+    private int footerTop, footerHeight, footerButtonY, footerCenterY;
+    private boolean compactLayout;
     private int secDropsY, secWorldY, secTexAdvY, secOresY;
 
     // ── State ──────────────────────────────────────────────────────────
@@ -121,6 +134,7 @@ public class CompactOresConfigScreen extends Screen {
         maxOreLayerColorDiff = DEF_COLOR_DIFF;
         lateGeneration       = DEF_LATE_GEN;
         useGetDrops          = DEF_USE_GETDROPS;
+        fortuneCap           = DEF_FORTUNE_CAP;
     }
 
     private void loadCurrentValues() {
@@ -136,6 +150,7 @@ public class CompactOresConfigScreen extends Screen {
             maxOreLayerColorDiff = cfgInt(fc,   "maxOreLayerColorDiff", DEF_COLOR_DIFF);
             lateGeneration       = cfgBool(fc,  "lateGeneration",      DEF_LATE_GEN);
             useGetDrops          = cfgBool(fc,  "useGetDrops",         DEF_USE_GETDROPS);
+            fortuneCap           = cfgInt(fc,   "maxFortuneLevel",       DEF_FORTUNE_CAP);
         } catch (Exception e) {
             LOGGER.warn("Could not read _global.toml", e);
         }
@@ -181,185 +196,197 @@ public class CompactOresConfigScreen extends Screen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        panelW    = Math.min(380, this.width - 20);
+        panelW = Math.min(660, this.width - 24);
+        panelH = this.height - 20;
+        compactLayout = this.height < 360;
         panelLeft = cx - panelW / 2;
-        int half  = (panelW - 6) / 2;
-        int btnH  = 20;
-        int y;
+        panelTop = 10;
+        calculateFooter(panelTop, panelH);
+        int contentLeft = panelLeft + 16;
+        int contentW = panelW - 32;
+        int half = (contentW - 6) / 2;
+        int btnH = 20;
+        int tabW = 88;
+        int tabH = 18;
+        int tabY = panelTop + 12;
+        int settingsX = contentLeft + contentW - tabW;
+        int oresX = settingsX - 4 - tabW;
 
-        // ── Section: Drop Settings ─────────────────────────────────────
-        secDropsY = 34;
-        y = secDropsY + 12;
+        oresTabBtn = addRenderableWidget(new ModernButton(oresX, tabY, tabW, tabH,
+                Component.translatable("gui.compactores.ui.ores"), b -> openOres(),
+                ModernButton.Style.GHOST));
+        settingsTabBtn = addRenderableWidget(new ModernButton(settingsX, tabY, tabW, tabH,
+                Component.translatable("gui.compactores.ui.settings"), b -> {}, ModernButton.Style.GHOST)
+                .selected(true));
 
-        minRollsBtn = addRenderableWidget(Button.builder(
+        secDropsY = compactLayout ? 52 : 76;
+        int y = compactLayout ? 64 : 90;
+        minRollsBtn = addRenderableWidget(new ModernButton(contentLeft, y, half, btnH,
                 fmtVal("gui.compactores.config.min_rolls", minRolls),
-                b -> { minRolls = hasShiftDown() ? decClamp(minRolls, 1)
-                                                 : incClamp(minRolls, 10); markDirty(); }
-        ).bounds(panelLeft, y, half, btnH).build());
-
-        maxRollsBtn = addRenderableWidget(Button.builder(
+                b -> { minRolls = hasShiftDown() ? decClamp(minRolls, 1) : incClamp(minRolls, 10); markDirty(); },
+                ModernButton.Style.SECONDARY));
+        maxRollsBtn = addRenderableWidget(new ModernButton(contentLeft + half + 6, y, half, btnH,
                 fmtVal("gui.compactores.config.max_rolls", maxRolls),
-                b -> { maxRolls = hasShiftDown() ? decClamp(maxRolls, 1)
-                                                 : incClamp(maxRolls, 20); markDirty(); }
-        ).bounds(panelLeft + half + 6, y, half, btnH).build());
+                b -> { maxRolls = hasShiftDown() ? decClamp(maxRolls, 1) : incClamp(maxRolls, 20); markDirty(); },
+                ModernButton.Style.SECONDARY));
 
-        // ── Section: World Generation ──────────────────────────────────
-        secWorldY = y + btnH + 6;
-        y = secWorldY + 12;
+        fortuneCapBtn = addRenderableWidget(new ModernButton(contentLeft, compactLayout ? 86 : 112, contentW, btnH,
+                fmtFortuneCap(),
+                b -> { fortuneCap = hasShiftDown() ? cycleFortuneCapBack(fortuneCap) : cycleFortuneCap(fortuneCap); markDirty(); },
+                ModernButton.Style.SECONDARY));
 
-        spawnProbBtn = addRenderableWidget(Button.builder(fmtProb(),
-                b -> { spawnProbability = hasShiftDown() ? cycleProbBack(spawnProbability)
-                                                        : cycleProb(spawnProbability); markDirty(); }
-        ).bounds(panelLeft, y, half, btnH).build());
-
-        retrogenBtn = addRenderableWidget(Button.builder(
+        secWorldY = compactLayout ? 120 : 154;
+        y = compactLayout ? 132 : 166;
+        spawnProbBtn = addRenderableWidget(new ModernButton(contentLeft, y, half, btnH, fmtProb(),
+                b -> { spawnProbability = hasShiftDown() ? cycleProbBack(spawnProbability) : cycleProb(spawnProbability); markDirty(); },
+                ModernButton.Style.SECONDARY));
+        retrogenBtn = addRenderableWidget(new ModernButton(contentLeft + half + 6, y, half, btnH,
                 fmtToggle("gui.compactores.config.retrogen", retrogen),
-                b -> { retrogen = !retrogen; markDirty(); }
-        ).bounds(panelLeft + half + 6, y, half, btnH).build());
+                b -> { retrogen = !retrogen; markDirty(); }, ModernButton.Style.SECONDARY));
 
-        // ── Section: Textures & Advanced ───────────────────────────────
-        secTexAdvY = y + btnH + 6;
-        y = secTexAdvY + 12;
-
-        genTexBtn = addRenderableWidget(Button.builder(
+        secTexAdvY = compactLayout ? 164 : 216;
+        y = compactLayout ? 176 : 228;
+        genTexBtn = addRenderableWidget(new ModernButton(contentLeft, y, half, btnH,
                 fmtToggle("gui.compactores.config.gen_textures", generateTextures),
-                b -> { generateTextures = !generateTextures; markDirty(); }
-        ).bounds(panelLeft, y, half, btnH).build());
-
-        colorDiffBtn = addRenderableWidget(Button.builder(fmtColorDiff(),
-                b -> { maxOreLayerColorDiff = hasShiftDown()
-                        ? cycleColorDiffBack(maxOreLayerColorDiff)
-                        : cycleColorDiff(maxOreLayerColorDiff); markDirty(); }
-        ).bounds(panelLeft + half + 6, y, half, btnH).build());
+                b -> { generateTextures = !generateTextures; markDirty(); }, ModernButton.Style.SECONDARY));
+        colorDiffBtn = addRenderableWidget(new ModernButton(contentLeft + half + 6, y, half, btnH,
+                fmtColorDiff(),
+                b -> { maxOreLayerColorDiff = hasShiftDown() ? cycleColorDiffBack(maxOreLayerColorDiff) : cycleColorDiff(maxOreLayerColorDiff); markDirty(); },
+                ModernButton.Style.SECONDARY));
 
         y += btnH + 2;
-
-        lateGenBtn = addRenderableWidget(Button.builder(
+        lateGenBtn = addRenderableWidget(new ModernButton(contentLeft, y, half, btnH,
                 fmtToggle("gui.compactores.config.late_gen", lateGeneration),
-                b -> { lateGeneration = !lateGeneration; markDirty(); }
-        ).bounds(panelLeft, y, half, btnH).build());
-
-        useGetDropsBtn = addRenderableWidget(Button.builder(
+                b -> { lateGeneration = !lateGeneration; markDirty(); }, ModernButton.Style.SECONDARY));
+        // lateGeneration belongs to the legacy feature generator; this port
+        // cannot honor it, so do not present it as an active toggle.
+        lateGenBtn.active = false;
+        useGetDropsBtn = addRenderableWidget(new ModernButton(contentLeft + half + 6, y, half, btnH,
                 fmtToggle("gui.compactores.config.use_get_drops", useGetDrops),
-                b -> { useGetDrops = !useGetDrops; markDirty(); }
-        ).bounds(panelLeft + half + 6, y, half, btnH).build());
+                b -> { useGetDrops = !useGetDrops; markDirty(); }, ModernButton.Style.SECONDARY));
 
-        // ── Ore List ───────────────────────────────────────────────────
-        y += btnH + 8;
-        secOresY = y;
-        int listTop = secOresY + 16;
-        int listBot = this.height - 42;
-        if (listBot > listTop + 16) {
-            oreList = new OreListWidget(this.minecraft, this.width, listTop, listBot, 16, cx);
-            addRenderableWidget(oreList);
-        }
+        // The loaded-ore list belongs to the Ores tab; keeping it here made
+        // cards cramped and overflow on small GUI scales.
+        oreList = null;
 
-        // ── Bottom: Reset | Save & Apply | Cancel ─────────────────────
-        int botY   = this.height - 32;
-        int thirdW = (panelW - 12) / 3;
-
-        resetBtn = addRenderableWidget(Button.builder(
-                Component.translatable("gui.compactores.config.reset"),
-                b -> performReset()
-        ).bounds(panelLeft, botY, thirdW, btnH).build());
-
-        saveBtn = addRenderableWidget(Button.builder(
-                Component.translatable("gui.compactores.config.save_apply")
-                        .withStyle(ChatFormatting.GREEN),
-                b -> saveAndApply()
-        ).bounds(panelLeft + thirdW + 6, botY, thirdW, btnH).build());
-
-        addRenderableWidget(Button.builder(
-                CommonComponents.GUI_CANCEL,
-                b -> onClose()
-        ).bounds(panelLeft + 2 * (thirdW + 6), botY, thirdW, btnH).build());
+        footerY = footerButtonY;
+        int thirdW = (contentW - 12) / 3;
+        resetBtn = addRenderableWidget(new ModernButton(contentLeft, footerY, thirdW, btnH,
+                Component.translatable("gui.compactores.config.reset"), b -> performReset(),
+                ModernButton.Style.GHOST));
+        saveBtn = addRenderableWidget(new ModernButton(contentLeft + thirdW + 6, footerY, thirdW, btnH,
+                Component.translatable("gui.compactores.config.save_apply"), b -> saveAndApply(),
+                ModernButton.Style.PRIMARY));
+        addRenderableWidget(new ModernButton(contentLeft + 2 * (thirdW + 6), footerY, thirdW, btnH,
+                CommonComponents.GUI_CANCEL, b -> onClose(), ModernButton.Style.SECONDARY));
     }
-
     /* ═══════════════════════════════════════════════════════════════════
      *  RENDER — title, sections, decorative lines, status
      * ═══════════════════════════════════════════════════════════════════ */
 
+    private void calculateFooter(int top, int height) {
+        footerHeight = 46;
+        int panelBottom = top + height;
+        footerTop = panelBottom - footerHeight;
+        footerCenterY = footerTop + footerHeight / 2;
+        footerButtonY = CompactUi.centeredInFooter(footerTop, footerHeight, 20);
+    }
     @Override
     public void render(GuiGraphics gfx, int mx, int my, float pt) {
-        gfx.fill(0, 0, this.width, this.height, 0xC0101010);
-        int cx = this.width / 2;
+        int contentLeft = panelLeft + 16;
+        int contentW = panelW - 32;
 
-        gfx.fill(0, 0, this.width, 32, 0xC0080808);
-        gfx.fill(0, 32, this.width, 33, 0x60FFAA00);
-        gfx.fill(0, 33, this.width, 34, 0x20FFAA00);
+        // Menu: vanilla dirt. In-world: transparent like the other tabs.
+        if (this.minecraft != null && this.minecraft.level == null) this.renderDirtBackground(gfx);
+        CompactUi.backgroundSubtle(gfx, this.width, this.height);
+        CompactUi.panel(gfx, panelLeft, panelTop, panelW, panelH);
 
-        gfx.drawCenteredString(this.font,
-                Component.translatable("gui.compactores.config.title")
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                cx, 4, C_GOLD);
+        gfx.drawString(this.font, Component.literal("COMPACT ORES").withStyle(ChatFormatting.BOLD),
+                contentLeft, panelTop + 12, CompactUi.ACCENT, false);
+        gfx.drawString(this.font, Component.translatable("gui.compactores.config.title"),
+                contentLeft, panelTop + 25, CompactUi.TEXT, false);
 
-        // Subtitle + hint on same line
-        Component subtitle = Component.translatable("gui.compactores.config.subtitle");
-        Component hint = Component.translatable("gui.compactores.config.shift_hint");
-        gfx.drawCenteredString(this.font, subtitle, cx, 16, C_GRAY);
-        gfx.drawString(this.font, hint.copy().withStyle(ChatFormatting.DARK_GRAY),
-                panelLeft + panelW - font.width(hint), 24, 0x555555);
+        long now = System.currentTimeMillis();
+        if (!statusMessage.isEmpty() && now >= statusFadeTime) statusMessage = "";
 
-        drawSectionHeader(gfx, "gui.compactores.config.section.drops",    secDropsY,  C_AQUA);
-        drawSectionHeader(gfx, "gui.compactores.config.section.worldgen", secWorldY,  C_AQUA);
-        drawSectionHeader(gfx, "gui.compactores.config.section.texadv",   secTexAdvY, C_AQUA);
+        CompactUi.card(gfx, panelLeft + 12, secDropsY - 8, panelW - 24, 68);
+        CompactUi.card(gfx, panelLeft + 12, secWorldY - 8, panelW - 24, 44);
+        CompactUi.card(gfx, panelLeft + 12, secTexAdvY - 8, panelW - 24, 64);
+        if (!compactLayout) {
+            int summaryY = secTexAdvY + 76;
+            if (summaryY + 58 < footerTop - 16) {
+                CompactUi.card(gfx, contentLeft, summaryY, contentW, 58);
+                gfx.drawString(this.font, Component.translatable("gui.compactores.settings.summary"),
+                        contentLeft + 10, summaryY + 8, CompactUi.ACCENT, false);
+                int total = CompactOreRegistry.getAllOres().size();
+                int enabled = 0;
+                for (CompactOre ore : CompactOreRegistry.getAllOres()) {
+                    if (!CompactOreState.isDisabled(ore.getBaseBlockId())) enabled++;
+                }
+                gfx.drawString(this.font, Component.translatable("gui.compactores.dash.ores").getString()
+                                + ": " + enabled + " / " + total,
+                        contentLeft + 12, summaryY + 24, CompactUi.TEXT_SOFT, false);
+                gfx.drawString(this.font, Component.translatable("gui.compactores.config.fortune_cap", fortuneCap).getString(),
+                        contentLeft + 12, summaryY + 38, CompactUi.WARNING, false);
+            }
+        }
+        if (oreList != null) {
+            CompactUi.card(gfx, panelLeft + 8, listTop - 4, panelW - 16,
+                    Math.max(24, listBottom - listTop + 8));
+        }
 
+        drawSectionHeader(gfx, "gui.compactores.config.section.drops", secDropsY, CompactUi.ACCENT);
+        drawSectionHeader(gfx, "gui.compactores.config.section.worldgen", secWorldY, CompactUi.ACCENT);
+        drawSectionHeader(gfx, "gui.compactores.config.section.texadv", secTexAdvY, CompactUi.ACCENT);
         if (oreList != null) {
             int count = CompactOreRegistry.getAllOres().size();
             drawSectionFromComponent(gfx,
-                    Component.translatable("gui.compactores.config.ore_header", count)
-                            .withStyle(ChatFormatting.YELLOW),
-                    secOresY, C_YELLOW);
+                    Component.translatable("gui.compactores.config.ore_header", count),
+                    secOresY, CompactUi.TEXT_SOFT);
         }
 
-        gfx.fill(0, this.height - 42, this.width, this.height, 0xC0080808);
-        gfx.fill(0, this.height - 43, this.width, this.height - 42, 0x20FFAA00);
-        gfx.fill(0, this.height - 42, this.width, this.height - 41, 0x60FFAA00);
+        CompactUi.divider(gfx, contentLeft, footerTop, contentW, CompactUi.BORDER_SOFT);
 
         if (!statusMessage.isEmpty()) {
-            long now = System.currentTimeMillis();
-            if (now < statusFadeTime) {
-                float ratio = Math.min(1f, (statusFadeTime - now) / 4000f);
+            long remaining = statusFadeTime - now;
+            if (remaining > 0) {
+                float ratio = Math.min(1f, remaining / 4000f);
                 int alpha = (int) (ratio * 255) << 24;
-                gfx.drawCenteredString(this.font, statusMessage, cx,
-                        this.height - 8, alpha | (statusColor & 0xFFFFFF));
-            } else {
-                statusMessage = "";
+                gfx.drawString(this.font, statusMessage, contentLeft, footerCenterY - this.font.lineHeight / 2,
+                        alpha | (statusColor & 0xFFFFFF), false);
             }
         }
 
-        if (dirty) {
-            gfx.drawString(this.font,
-                    Component.translatable("gui.compactores.config.unsaved")
-                            .withStyle(ChatFormatting.YELLOW),
-                    4, this.height - 10, C_YELLOW);
+        if (dirty && statusMessage.isEmpty() && !compactLayout) {
+            int chipW = this.font.width(Component.translatable("gui.compactores.config.unsaved")) + 12;
+            CompactUi.roundedRect(gfx, contentLeft + 220, footerCenterY - 7, chipW, 14, 0x30FFD166);
+            gfx.drawString(this.font, Component.translatable("gui.compactores.config.unsaved"),
+                    contentLeft + 226, footerCenterY - 4, CompactUi.WARNING, false);
         }
 
         pendingListTooltip = null;
         super.render(gfx, mx, my, pt);
 
-        // Render list tooltip outside scissor context
+        renderButtonTooltip(gfx, minRollsBtn, "gui.compactores.config.tooltip.min_rolls", mx, my);
+        renderButtonTooltip(gfx, maxRollsBtn, "gui.compactores.config.tooltip.max_rolls", mx, my);
+        renderButtonTooltip(gfx, spawnProbBtn, "gui.compactores.config.tooltip.spawn_prob", mx, my);
+        renderButtonTooltip(gfx, retrogenBtn, "gui.compactores.config.tooltip.retrogen", mx, my);
+        renderButtonTooltip(gfx, genTexBtn, "gui.compactores.config.tooltip.gen_textures", mx, my);
+        renderButtonTooltip(gfx, colorDiffBtn, "gui.compactores.config.tooltip.color_diff", mx, my);
+        renderButtonTooltip(gfx, lateGenBtn, "gui.compactores.config.tooltip.late_gen", mx, my);
+        renderButtonTooltip(gfx, useGetDropsBtn, "gui.compactores.config.tooltip.use_get_drops", mx, my);
+        renderButtonTooltip(gfx, fortuneCapBtn, "gui.compactores.config.tooltip.fortune_cap", mx, my);
+        renderButtonTooltip(gfx, resetBtn, "gui.compactores.config.tooltip.reset", mx, my);
+        renderButtonTooltip(gfx, saveBtn, "gui.compactores.config.tooltip.save", mx, my);
+
         if (pendingListTooltip != null) {
-            gfx.renderTooltip(font, pendingListTooltip, java.util.Optional.empty(), pendingTipX, pendingTipY);
+            gfx.renderTooltip(font, pendingListTooltip, Optional.empty(), pendingTipX, pendingTipY);
         }
-
-        // ── Manual button tooltips ──
-        renderButtonTooltip(gfx, minRollsBtn,    "gui.compactores.config.tooltip.min_rolls",    mx, my);
-        renderButtonTooltip(gfx, maxRollsBtn,    "gui.compactores.config.tooltip.max_rolls",    mx, my);
-        renderButtonTooltip(gfx, spawnProbBtn,   "gui.compactores.config.tooltip.spawn_prob",   mx, my);
-        renderButtonTooltip(gfx, retrogenBtn,    "gui.compactores.config.tooltip.retrogen",     mx, my);
-        renderButtonTooltip(gfx, genTexBtn,      "gui.compactores.config.tooltip.gen_textures", mx, my);
-        renderButtonTooltip(gfx, colorDiffBtn,   "gui.compactores.config.tooltip.color_diff",   mx, my);
-        renderButtonTooltip(gfx, lateGenBtn,     "gui.compactores.config.tooltip.late_gen",     mx, my);
-        renderButtonTooltip(gfx, useGetDropsBtn, "gui.compactores.config.tooltip.use_get_drops",mx, my);
-        renderButtonTooltip(gfx, resetBtn,       "gui.compactores.config.tooltip.reset",        mx, my);
-        renderButtonTooltip(gfx, saveBtn,        "gui.compactores.config.tooltip.save",         mx, my);
     }
-
     /** Render a multiline tooltip if the mouse is hovering over the given button */
     private void renderButtonTooltip(GuiGraphics gfx, Button btn, String langKey, int mx, int my) {
         if (btn != null && btn.isMouseOver(mx, my)) {
-            String raw = Component.translatable(langKey).getString();
+            String raw = Component.translatable(langKey).getString().replace("\\n", "\n");
             List<Component> lines = new java.util.ArrayList<>();
             for (String line : raw.split("\n")) {
                 lines.add(Component.literal(line));
@@ -375,17 +402,17 @@ public class CompactOresConfigScreen extends Screen {
     }
 
     private void drawSectionFromComponent(GuiGraphics gfx, Component text, int y, int color) {
-        int cx   = this.width / 2;
-        int tw   = this.font.width(text);
-        int lineY = y + 4;
-        gfx.fill(panelLeft, lineY, cx - tw / 2 - 5, lineY + 1, C_LINE);
-        gfx.fill(cx + tw / 2 + 5, lineY, panelLeft + panelW, lineY + 1, C_LINE);
-        gfx.drawCenteredString(this.font, text, cx, y, color);
+        gfx.drawString(this.font, text, panelLeft + 20, y, color, false);
     }
-
     /* ═══════════════════════════════════════════════════════════════════
      *  RESET TO DEFAULTS
      * ═══════════════════════════════════════════════════════════════════ */
+
+    private void openOres() {
+        if (this.minecraft != null) this.minecraft.setScreen(new OreConfigScreen(this.parentScreen));
+    }
+
+
 
     private void performReset() {
         resetValues();
@@ -414,6 +441,7 @@ public class CompactOresConfigScreen extends Screen {
             sb.append("maxOreLayerColorDiff = ").append(maxOreLayerColorDiff).append('\n');
             sb.append("lateGeneration = ").append(lateGeneration).append('\n');
             sb.append("useGetDrops = ").append(useGetDrops).append('\n');
+            sb.append("maxFortuneLevel = ").append(fortuneCap).append('\n');
 
             Files.createDirectories(globalCfg.getParent());
             Files.writeString(globalCfg, sb.toString());
@@ -481,6 +509,7 @@ public class CompactOresConfigScreen extends Screen {
         colorDiffBtn  .setMessage(fmtColorDiff());
         lateGenBtn    .setMessage(fmtToggle("gui.compactores.config.late_gen",       lateGeneration));
         useGetDropsBtn.setMessage(fmtToggle("gui.compactores.config.use_get_drops",  useGetDrops));
+        fortuneCapBtn.setMessage(fmtFortuneCap());
     }
 
     /** Format numeric value button: "Label: 3" */
@@ -504,6 +533,10 @@ public class CompactOresConfigScreen extends Screen {
                 ? Component.translatable("gui.compactores.config.on").withStyle(ChatFormatting.GREEN)
                 : Component.translatable("gui.compactores.config.off").withStyle(ChatFormatting.RED);
         return label.append(": ").append(state);
+    }
+
+    private Component fmtFortuneCap() {
+        return Component.translatable("gui.compactores.config.fortune_cap", fortuneCap);
     }
 
     /** Format color diff button using localized detector names */
@@ -539,6 +572,20 @@ public class CompactOresConfigScreen extends Screen {
         for (int i = PROB_STEPS.length - 1; i >= 0; i--)
             if (c > PROB_STEPS[i] + 0.001f) return PROB_STEPS[i];
         return PROB_STEPS[PROB_STEPS.length - 1];
+    }
+
+    private static final int[] FORTUNE_CAP_MODES = {5, 10, 15, 20, 30, 50, 100, 255};
+
+    private static int cycleFortuneCap(int c) {
+        for (int i = 0; i < FORTUNE_CAP_MODES.length; i++)
+            if (FORTUNE_CAP_MODES[i] == c) return FORTUNE_CAP_MODES[(i + 1) % FORTUNE_CAP_MODES.length];
+        return 10;
+    }
+
+    private static int cycleFortuneCapBack(int c) {
+        for (int i = 0; i < FORTUNE_CAP_MODES.length; i++)
+            if (FORTUNE_CAP_MODES[i] == c) return FORTUNE_CAP_MODES[(i - 1 + FORTUNE_CAP_MODES.length) % FORTUNE_CAP_MODES.length];
+        return 10;
     }
 
     private static final int[] COLOR_DIFF_MODES = {-3, -2, -1, 30, 60, 90, 120};
@@ -585,60 +632,58 @@ public class CompactOresConfigScreen extends Screen {
         @Override
         public void render(GuiGraphics gfx, int mx, int my, float pt) {
             super.render(gfx, mx, my, pt);
-            int w = CompactOresConfigScreen.this.width;
-            // Gradient fade at top edge (12px)
-            for (int i = 0; i < 12; i++) {
-                int a = (int)(200 * (1.0f - (float)i / 12));
-                gfx.fill(0, this.y0 + i, w, this.y0 + i + 1, (a << 24) | 0x101010);
+            if (this.children().isEmpty()) {
+                int cx = CompactOresConfigScreen.this.width / 2;
+                gfx.drawCenteredString(font,
+                        Component.translatable("gui.compactores.ui.empty"),
+                        cx, this.y0 + 44, CompactUi.TEXT_SOFT);
+                gfx.drawCenteredString(font,
+                        Component.translatable("gui.compactores.ui.empty_hint"),
+                        cx, this.y0 + 60, CompactUi.MUTED);
             }
-            // Gradient fade at bottom edge (12px)
-            for (int i = 0; i < 12; i++) {
-                int a = (int)(200 * ((float)(i + 1) / 12));
-                gfx.fill(0, this.y1 - 12 + i, w, this.y1 - 12 + i + 1, (a << 24) | 0x101010);
-            }
-            gfx.fill(0, this.y0, w, this.y0 + 1, 0x50FFAA00);
-            gfx.fill(0, this.y1 - 1, w, this.y1, 0x50FFAA00);
         }
 
         @Override
-        public int getRowWidth() { return Math.min(300, this.width - 20); }
+        public int getRowWidth() { return Math.min(620, this.width - 24); }
 
         @Override
-        protected int getScrollbarPosition() { return centerX + getRowWidth() / 2 + 4; }
-
+        protected int getScrollbarPosition() { return centerX + getRowWidth() / 2 + 6; }
         @OnlyIn(Dist.CLIENT)
         private class OreEntry extends ObjectSelectionList.Entry<OreEntry> {
             private final CompactOre ore;
-            private final Component label;
+            private final ItemStack icon;
+            private final Component name;
 
             OreEntry(CompactOre ore) {
                 this.ore = ore;
-                String baseId = ore.getBaseBlockId();
-                // Shorten minecraft: prefix for cleaner display
-                if (baseId.startsWith("minecraft:")) baseId = baseId.substring(10);
-
-                MutableComponent c = Component.literal(baseId)
-                        .withStyle(ChatFormatting.WHITE);
-                c.append(Component.literal("  \u00d7" + ore.getMinRolls() + "-" + ore.getMaxRolls())
-                        .withStyle(ChatFormatting.GOLD));
-                c.append(Component.literal("  " + Math.round(ore.getSpawnProbability() * 100) + "%")
-                        .withStyle(ChatFormatting.GREEN));
-                this.label = c;
+                Block block = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(ore.getBaseBlockId()));
+                this.icon = block == null ? ItemStack.EMPTY : new ItemStack(block);
+                this.name = block == null
+                        ? Component.literal(CompactUi.shortId(ore.getBaseBlockId()))
+                        : block.getName();
             }
 
             @Override
             public void render(GuiGraphics gfx, int idx, int top, int left,
                                int width, int height, int mx, int my, boolean hov, float pt) {
-                int bg = hov ? 0x30FFFFFF : (idx % 2 == 0 ? 0x15FFFFFF : 0x08FFFFFF);
-                gfx.fill(left, top, left + width, top + height, bg);
-                gfx.fill(left, top, left + 2, top + height, 0x60FFAA00);
-                gfx.drawString(font, label, left + 6, top + 3,
-                        hov ? C_WHITE : C_LGRAY);
+                CompactUi.roundedRect(gfx, left, top + 1, width, height - 2,
+                        hov ? CompactUi.CARD_HOVER : (idx % 2 == 0 ? CompactUi.CARD : CompactUi.PANEL_SOFT));
+                CompactUi.border(gfx, left, top + 1, width, height - 2,
+                        hov ? CompactUi.BORDER : CompactUi.BORDER_SOFT);
+                gfx.fill(left + 1, top + 4, left + 3, top + height - 4, CompactUi.TEAL);
+                CompactUi.renderCenteredItem(gfx, icon, left + 8, top, height);
+
+                int textX = left + 28;
+                gfx.drawString(font, name, textX, top + 3, CompactUi.TEXT, false);
+                String stats = CompactUi.shortId(ore.getBaseBlockId())
+                        + "   \u00d7" + ore.getMinRolls() + "\u2013" + ore.getMaxRolls()
+                        + "   " + Math.round(ore.getSpawnProbability() * 100) + "%";
+                gfx.drawString(font, stats, textX, top + 12, CompactUi.MUTED, false);
 
                 if (hov && mx >= left && mx <= left + width && my >= top && my <= top + height) {
                     java.util.List<Component> tips = new java.util.ArrayList<>();
-                    String baseId = ore.getBaseBlockId();
-                    tips.add(Component.literal(baseId).withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+                    tips.add(Component.literal(ore.getBaseBlockId())
+                            .withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
                     tips.add(Component.empty());
                     tips.add(Component.translatable("item.compactores.tooltip.drops",
                             ore.getMinRolls(), ore.getMaxRolls()).withStyle(ChatFormatting.GOLD));
@@ -665,6 +710,5 @@ public class CompactOresConfigScreen extends Screen {
             public Component getNarration() {
                 return Component.literal(ore.getBaseBlockId());
             }
-        }
-    }
+        }    }
 }

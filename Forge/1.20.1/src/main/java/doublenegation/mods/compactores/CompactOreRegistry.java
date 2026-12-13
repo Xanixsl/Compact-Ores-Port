@@ -4,6 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -54,7 +55,77 @@ public class CompactOreRegistry {
 
     private static final Set<String> REGISTERED_NAMES = new LinkedHashSet<>();
 
-    private static List<CompactOre> allOres = Collections.emptyList();
+    /**
+     * Base blocks which must never be auto-registered: disabled in the Ore
+     * Config screen, or removed from an existing mod TOML config. Checked in
+     * Phase 1, Phase 2 and hot-reload so a restart cannot resurrect them.
+     */
+    private static final Set<String> SUPPRESSED_BASE_IDS = new LinkedHashSet<>();
+
+    private static List<CompactOre> allOres = new ArrayList<>();
+
+    private static final Object SNAPSHOT_LOCK = new Object();
+    private static volatile Snapshot snapshot = Snapshot.empty();
+
+    private static final class Snapshot {
+        final Map<String, CompactOre> byBaseBlock;
+        final Map<String, CompactOre> byResourceName;
+        final List<CompactOre> allOres;
+        final Set<String> suppressed;
+
+        private Snapshot(Map<String, CompactOre> byBaseBlock,
+                         Map<String, CompactOre> byResourceName,
+                         List<CompactOre> allOres,
+                         Set<String> suppressed) {
+            this.byBaseBlock = byBaseBlock;
+            this.byResourceName = byResourceName;
+            this.allOres = allOres;
+            this.suppressed = suppressed;
+        }
+
+        static Snapshot empty() {
+            return new Snapshot(Collections.emptyMap(), Collections.emptyMap(),
+                    Collections.emptyList(), Collections.emptySet());
+        }
+    }
+
+    private static void publishSnapshot() {
+        synchronized (SNAPSHOT_LOCK) {
+            Map<String, CompactOre> byBase = Collections.unmodifiableMap(
+                    new LinkedHashMap<>(ORE_BY_BASE_BLOCK));
+            Map<String, CompactOre> byResource = new LinkedHashMap<>(ORE_BY_RESOURCE_NAME);
+            for (Map.Entry<String, CompactOre> e : PLACEHOLDER_ORES.entrySet()) {
+                byResource.putIfAbsent(e.getKey(), e.getValue());
+            }
+            Set<String> suppressed = Collections.unmodifiableSet(
+                    new LinkedHashSet<>(SUPPRESSED_BASE_IDS));
+            List<CompactOre> ores = Collections.unmodifiableList(
+                    new ArrayList<>(allOres));
+            snapshot = new Snapshot(byBase, Collections.unmodifiableMap(byResource),
+                    ores, suppressed);
+        }
+    }
+
+    public static synchronized void setSuppressedBaseIds(Set<String> baseBlockIds) {
+        SUPPRESSED_BASE_IDS.clear();
+        if (baseBlockIds != null) SUPPRESSED_BASE_IDS.addAll(baseBlockIds);
+        publishSnapshot();
+        if (!SUPPRESSED_BASE_IDS.isEmpty()) {
+            LOGGER.info("Compact Ores: {} ores are explicitly disabled/suppressed", SUPPRESSED_BASE_IDS.size());
+        }
+    }
+
+    public static boolean isSuppressed(String baseBlockId) {
+        if (baseBlockId == null) return false;
+        // Runtime CompactOreState is the live source of truth; SUPPRESSED_BASE_IDS
+        // mirrors the persisted list at startup and after an in-game save.
+        return snapshot.suppressed.contains(baseBlockId) || CompactOreState.isDisabled(baseBlockId);
+    }
+
+    /** Runtime check: is this base block currently disabled? */
+    public static boolean isBaseBlockDisabled(String baseBlockId) {
+        return CompactOreState.isDisabled(baseBlockId);
+    }
 
     // ═══════════════════════════════════════════════════════════════════
     //  Phase 1 — Config-based registration (mod constructor)
@@ -64,10 +135,14 @@ public class CompactOreRegistry {
      * Register all compact ores via DeferredRegister.
      * Called during mod construction with the merged list (config + cache + JAR scan).
      */
-    public static void registerAll(List<CompactOre> ores) {
-        allOres = new ArrayList<>(ores);
+    public static synchronized void registerAll(List<CompactOre> ores) {
+        // Register every configured ore, including currently disabled ones.
+        // Forge cannot create registry entries after startup, so a disabled ore
+        // must still own a block if it is to be re-enabled without a restart.
+        List<CompactOre> enabled = new ArrayList<>(ores);
+        allOres = new ArrayList<>(enabled);
 
-        for (CompactOre ore : ores) {
+        for (CompactOre ore : enabled) {
             String name = ore.getResourceName();
 
             if (REGISTERED_NAMES.contains(name)) {
@@ -94,6 +169,7 @@ public class CompactOreRegistry {
             ORE_BY_BASE_BLOCK.put(ore.getBaseBlockId(), ore);
             ORE_BY_RESOURCE_NAME.put(name, ore);
         }
+        publishSnapshot();
         LOGGER.info("Compact Ores Port: Queued {} blocks/items from config (Phase 1)", ores.size());
     }
 
@@ -119,17 +195,24 @@ public class CompactOreRegistry {
                 ResourceLocation blockId = entry.getKey().location();
                 Block block = entry.getValue();
 
-                // Skip our own blocks and vanilla
+                if (block instanceof EntityBlock) continue;
+
+                // Skip only our own blocks. Vanilla ores are also registered
+                // here so adding them in the config screen later never needs a
+                // game restart.
                 if (CompactOres.MOD_ID.equals(blockId.getNamespace())) continue;
-                if ("minecraft".equals(blockId.getNamespace())) continue;
 
                 String resourceName = "compactore__" + blockId.toString().replace(":", "__");
 
                 // Already registered by Phase 1 (config/cache/JAR scan)
                 if (REGISTERED_NAMES.contains(resourceName)) continue;
 
-                // Must look like an ore
-                if (!ModdedOreScanner.isLikelyOreByName(blockId.getPath())) continue;
+                // Disabled ores still need a block so they can be enabled at
+                // runtime. Visibility and drops are controlled by CompactOreState.
+                boolean vanillaOre = "minecraft".equals(blockId.getNamespace())
+                        && (blockId.getPath().endsWith("_ore")
+                        || "ancient_debris".equals(blockId.getPath()));
+                if (!vanillaOre && !CompactOreRequirements.isOre(block, blockId)) continue;
 
                 CompactOre placeholder = createPlaceholder(blockId);
 
@@ -151,8 +234,10 @@ public class CompactOreRegistry {
                 PHASE2_ORES.add(placeholder);
                 count++;
             }
+            publishSnapshot();
             if (count > 0) {
                 LOGGER.info("Compact Ores Phase 2: Auto-discovered {} additional ore blocks", count);
+                CompactOreBootLog.stage("Registry: " + count + " extra ore blocks");
             }
         });
 
@@ -196,14 +281,14 @@ public class CompactOreRegistry {
     // ═══════════════════════════════════════════════════════════════════
 
     public static List<CompactOre> getAllOres() {
-        return allOres;
+        return snapshot.allOres;
     }
 
     /**
      * Merge Phase 2 ores into the allOres list.
      * Called after Phase 2 completes, before resource pack generation.
      */
-    public static void mergePhase2Ores() {
+    public static synchronized void mergePhase2Ores() {
         if (PHASE2_ORES.isEmpty()) return;
         Set<String> knownBaseIds = new HashSet<>();
         for (CompactOre ore : allOres) knownBaseIds.add(ore.getBaseBlockId());
@@ -213,26 +298,30 @@ public class CompactOreRegistry {
                 knownBaseIds.add(ore.getBaseBlockId());
             }
         }
+        publishSnapshot();
         LOGGER.info("Compact Ores: Merged {} Phase 2 ores (total: {})",
-                PHASE2_ORES.size(), allOres.size());
+                PHASE2_ORES.size(), snapshot.allOres.size());
     }
 
     /**
      * Hot-reload: replace ore data for live config changes.
      */
-    public static void updateOreData(List<CompactOre> newOres) {
+    public static synchronized void updateOreData(List<CompactOre> newOres) {
         ORE_BY_BASE_BLOCK.clear();
         ORE_BY_RESOURCE_NAME.clear();
+        List<CompactOre> active = new ArrayList<>();
         for (CompactOre ore : newOres) {
             if (!REGISTERED_NAMES.contains(ore.getResourceName())) {
                 LOGGER.debug("Ore {} has no registered block (will need restart)", ore.getResourceName());
             }
             ORE_BY_BASE_BLOCK.put(ore.getBaseBlockId(), ore);
             ORE_BY_RESOURCE_NAME.put(ore.getResourceName(), ore);
+            active.add(ore);
         }
-        allOres = newOres;
+        allOres = new ArrayList<>(active);
+        publishSnapshot();
         LOGGER.info("Compact Ores Port: Updated ore data — {} total, {} registered",
-                newOres.size(), REGISTERED_NAMES.size());
+                active.size(), REGISTERED_NAMES.size());
     }
 
     public static Block getBlockInstance(String resourceName) {
@@ -272,13 +361,21 @@ public class CompactOreRegistry {
     }
 
     public static CompactOre getOreByBaseBlock(String baseBlockId) {
-        return ORE_BY_BASE_BLOCK.get(baseBlockId);
+        return snapshot.byBaseBlock.get(baseBlockId);
+    }
+
+    /**
+     * Public runtime query: is the given base block currently an enabled,
+     * registered compact ore (i.e. not disabled)?
+     */
+    public static boolean isOreEnabled(String baseBlockId) {
+        return baseBlockId != null
+                && snapshot.byBaseBlock.containsKey(baseBlockId)
+                && !isSuppressed(baseBlockId);
     }
 
     public static CompactOre getOreByResourceName(String resourceName) {
-        CompactOre ore = ORE_BY_RESOURCE_NAME.get(resourceName);
-        if (ore != null) return ore;
-        return PLACEHOLDER_ORES.get(resourceName);
+        return snapshot.byResourceName.get(resourceName);
     }
 
     public static CompactOre getOreForBlock(Block block) {

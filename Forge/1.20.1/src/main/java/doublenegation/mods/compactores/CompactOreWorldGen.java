@@ -1,7 +1,6 @@
 package doublenegation.mods.compactores;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -15,100 +14,198 @@ import net.minecraftforge.registries.ForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
-
 import java.util.*;
 
 /**
- * Handles world generation (retrogen) for compact ores.
- * On chunk load, scans for matching base ore blocks and replaces some with compact variants
- * based on spawn probability.
+ * Converts vanilla/modded ore blocks into compact ore blocks.
  *
- * Optimised: uses IdentityHashMap for O(1) block lookup, iterates through
- * chunk sections (skipping empty ones), and writes directly to the section
- * palette instead of calling level.setBlock() to avoid lighting / neighbor updates.
+ * New chunks use the normal ore table. Existing chunks are touched only by
+ * ores explicitly marked {@code retrogen=true}. A persistent per-level index
+ * makes this safe across restarts and dimensions.
+ *
+ * This class never scans for CompactOreBlock and never reverses compact blocks:
+ * that would destroy blocks placed by players.
  */
 public class CompactOreWorldGen {
 
     private static final Logger LOGGER = LogManager.getLogger();
-    private static List<CompactOre> ores = Collections.emptyList();
 
-    /** Block instance → CompactOre  (identity equality – fast) */
-    private static IdentityHashMap<Block, CompactOre> blockToOre;
+    private static volatile List<CompactOre> ores = Collections.emptyList();
 
-    /** CompactOre resourceName → target BlockState */
-    private static Map<String, BlockState> compactBlockStates;
+    /** Base block -> ore data for normal generation (new chunks). */
+    private static volatile IdentityHashMap<Block, CompactOre> blockToOre =
+            new IdentityHashMap<>();
 
-    // Track generated chunks to avoid double-generation (simple in-memory set)
-    private static final Set<Long> generatedChunks = Collections.synchronizedSet(new HashSet<>());
+    /** Base block -> ore data for retrogen (existing chunks only). */
+    private static volatile IdentityHashMap<Block, CompactOre> retrogenBlockToOre =
+            new IdentityHashMap<>();
+
+    /** CompactOre resourceName -> target BlockState. */
+    private static volatile Map<String, BlockState> compactBlockStates =
+            Collections.emptyMap();
+
+    /** Per-ore generation fingerprints for targeted retrogen invalidation. */
+    private static volatile Map<String, String> oreFingerprints = Collections.emptyMap();
 
     public static void init(List<CompactOre> loadedOres) {
-        ores = loadedOres;
+        List<CompactOre> copy = loadedOres == null
+                ? Collections.emptyList()
+                : new ArrayList<>(loadedOres);
+        ores = copy;
 
-        // Build fast lookup maps (Block instances are singletons in the registry)
-        blockToOre = new IdentityHashMap<>();
-        compactBlockStates = new HashMap<>();
+        IdentityHashMap<Block, CompactOre> all = new IdentityHashMap<>();
+        IdentityHashMap<Block, CompactOre> retrogen = new IdentityHashMap<>();
+        Map<String, BlockState> states = new HashMap<>();
 
-        for (CompactOre ore : ores) {
-            Block baseBlock = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(ore.getBaseBlockId()));
+        for (CompactOre ore : copy) {
+            if (ore == null || CompactOreState.isDisabled(ore.getBaseBlockId())) continue;
+
+            Block baseBlock = ForgeRegistries.BLOCKS.getValue(
+                    new ResourceLocation(ore.getBaseBlockId()));
             if (baseBlock != null) {
-                blockToOre.put(baseBlock, ore);
+                all.put(baseBlock, ore);
+                if (ore.isRetrogen()) retrogen.put(baseBlock, ore);
             }
 
             Block compactBlock = CompactOreRegistry.getBlockInstance(ore.getResourceName());
             if (compactBlock != null) {
-                compactBlockStates.put(ore.getResourceName(), compactBlock.defaultBlockState());
+                states.put(ore.getResourceName(), compactBlock.defaultBlockState());
             }
         }
 
-        // Clear generated chunks cache so retrogen re-runs with new settings.
-        generatedChunks.clear();
+        blockToOre = all;
+        retrogenBlockToOre = retrogen;
+        compactBlockStates = states;
 
-        LOGGER.info("Compact Ores WorldGen initialized with {} ore types", ores.size());
+        List<CompactOre> sorted = new ArrayList<>(copy);
+        sorted.sort(java.util.Comparator.comparing(CompactOre::getBaseBlockId));
+        Map<String, String> fps = new LinkedHashMap<>();
+        for (CompactOre ore : sorted) {
+            if (ore == null) continue;
+            String fp = ore.getBaseBlockId() + "|"
+                    + ore.getMinRolls() + "|"
+                    + ore.getMaxRolls() + "|"
+                    + ore.getSpawnProbability() + "|"
+                    + ore.isRetrogen() + "|"
+                    + CompactOreState.isDisabled(ore.getBaseBlockId());
+            fps.put(ore.getResourceName(), fp);
+        }
+        oreFingerprints = Collections.unmodifiableMap(fps);
+
+        LOGGER.info("Compact Ores WorldGen initialized: {} normal, {} retrogen ore types",
+                all.size(), retrogen.size());
     }
 
     @SubscribeEvent
     public void onChunkLoad(ChunkEvent.Load event) {
-        if (!(event.getLevel() instanceof ServerLevel serverLevel)) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
         if (!(event.getChunk() instanceof LevelChunk chunk)) return;
-        if (blockToOre == null || blockToOre.isEmpty()) return;
 
-        ChunkPos cp = chunk.getPos();
-        long key = cp.toLong();
+        IdentityHashMap<Block, CompactOre> normal = blockToOre;
+        IdentityHashMap<Block, CompactOre> retrogen = retrogenBlockToOre;
+        Map<String, BlockState> states = compactBlockStates;
+        Map<String, String> fingerprints = oreFingerprints;
+        if (normal == null || normal.isEmpty()) return;
 
-        // Skip already generated chunks (simple in-memory tracking)
-        if (!generatedChunks.add(key)) return;
+        ChunkPos pos = chunk.getPos();
+        CompactOreSavedData index = CompactOreSavedData.get(level);
+        String dimensionId = level.dimension().location().toString();
+        boolean marked = index.contains(dimensionId, pos);
+        boolean newChunk = event.isNewChunk();
 
-        generate(serverLevel, chunk);
+        // Migration from the old global-index format: keep old chunks as
+        // processed and adopt the current per-ore baseline. Do not mass-retrogen
+        // every old world on upgrade.
+        if (marked && index.oreFingerprintCount() == 0) {
+            index.baselineOreFingerprints(fingerprints);
+            index.setOreFingerprintVersion(2);
+            return;
+        }
+
+        // Old per-ore values (before lateGeneration was removed) must not look
+        // like a config change for every ore. Adopt the current baseline after
+        // an upgrade; only unmarked chunks are eligible for retrogen.
+        if (marked && index.getOreFingerprintVersion() == 0
+                && index.oreFingerprintCount() > 0) {
+            index.setAllOreFingerprints(fingerprints);
+            index.setOreFingerprintVersion(2);
+            return;
+        }
+
+        if (newChunk) {
+            try {
+                generate(level, chunk, normal, states);
+                index.mark(dimensionId, pos);
+                index.setAllOreFingerprints(fingerprints);
+                index.setOreFingerprintVersion(2);
+            } catch (Exception e) {
+                LOGGER.error("Compact Ores: chunk generation failed at {} in {}",
+                        pos, level.dimension().location(), e);
+            }
+            return;
+        }
+
+        Set<String> pending = new HashSet<>();
+        if (retrogen != null) {
+            for (CompactOre ore : retrogen.values()) {
+                String current = fingerprints.get(ore.getResourceName());
+                if (!marked || !Objects.equals(current,
+                        index.oreFingerprint(ore.getResourceName()))) {
+                    pending.add(ore.getResourceName());
+                }
+            }
+        }
+
+        if (pending.isEmpty()) {
+            if (!marked) {
+                index.mark(dimensionId, pos);
+                index.setAllOreFingerprints(fingerprints);
+                index.setOreFingerprintVersion(2);
+            }
+            return;
+        }
+
+        IdentityHashMap<Block, CompactOre> filtered = new IdentityHashMap<>();
+        for (Map.Entry<Block, CompactOre> entry : retrogen.entrySet()) {
+            if (pending.contains(entry.getValue().getResourceName())) {
+                filtered.put(entry.getKey(), entry.getValue());
+            }
+        }
+
+        try {
+            generate(level, chunk, filtered, states);
+            // Mark only after the complete pass succeeded. If an exception
+            // escapes, the chunk remains pending for the next load.
+            if (!marked) index.mark(dimensionId, pos);
+            index.setAllOreFingerprints(fingerprints);
+            index.setOreFingerprintVersion(2);
+        } catch (Exception e) {
+            LOGGER.error("Compact Ores: chunk generation failed at {} in {}",
+                    pos, level.dimension().location(), e);
+        }
     }
 
-    /**
-     * Initial generation — runs on chunk load BEFORE the chunk is sent to clients.
-     * Only converts base ores → compact ores (no reversal needed).
-     */
-    private void generate(ServerLevel level, LevelChunk chunk) {
-        if (blockToOre == null || blockToOre.isEmpty() || compactBlockStates == null) return;
+    private static void generate(ServerLevel level, LevelChunk chunk,
+                                 IdentityHashMap<Block, CompactOre> table,
+                                 Map<String, BlockState> compactStates) {
+        if (table == null || table.isEmpty() || compactStates == null) return;
 
         Random random = new Random(getChunkSeed(level, chunk.getPos()));
-
         LevelChunkSection[] sections = chunk.getSections();
         boolean changed = false;
 
-        for (int sectionIdx = 0; sectionIdx < sections.length; sectionIdx++) {
-            LevelChunkSection section = sections[sectionIdx];
+        for (LevelChunkSection section : sections) {
             if (section == null || section.hasOnlyAir()) continue;
 
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     for (int y = 0; y < 16; y++) {
                         BlockState state = section.getBlockState(x, y, z);
-                        CompactOre ore = blockToOre.get(state.getBlock());
+                        CompactOre ore = table.get(state.getBlock());
                         if (ore == null) continue;
-
                         if (random.nextFloat() >= ore.getSpawnProbability()) continue;
 
-                        BlockState compactState = compactBlockStates.get(ore.getResourceName());
+                        BlockState compactState = compactStates.get(ore.getResourceName());
                         if (compactState != null) {
                             section.setBlockState(x, y, z, compactState);
                             changed = true;
@@ -118,145 +215,11 @@ public class CompactOreWorldGen {
             }
         }
 
-        if (changed) {
-            chunk.setUnsaved(true);
-        }
+        if (changed) chunk.setUnsaved(true);
     }
 
-    /**
-     * Re-generate a chunk that is already sent to clients.
-     * 1. Revert ALL existing compact ores back to their base block
-     * 2. Re-apply compact ore generation with current settings
-     * Returns true if the chunk was modified.
-     */
-    private static boolean regenerateChunk(ServerLevel level, LevelChunk chunk) {
-        if (compactBlockStates == null) return false;
-
-        LevelChunkSection[] sections = chunk.getSections();
-        boolean changed = false;
-
-        // ── Phase 1: Revert all compact ores back to base blocks ──
-        for (LevelChunkSection section : sections) {
-            if (section == null || section.hasOnlyAir()) continue;
-
-            for (int x = 0; x < 16; x++) {
-                for (int z = 0; z < 16; z++) {
-                    for (int y = 0; y < 16; y++) {
-                        BlockState state = section.getBlockState(x, y, z);
-                        if (state.getBlock() instanceof CompactOreBlock cob) {
-                            Block baseBlock = cob.getBaseBlock();
-                            if (baseBlock != null) {
-                                section.setBlockState(x, y, z, baseBlock.defaultBlockState());
-                                changed = true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── Phase 2: Re-apply compact ore generation with current settings ──
-        if (blockToOre != null && !blockToOre.isEmpty()) {
-            Random random = new Random(getChunkSeedStatic(level, chunk.getPos()));
-
-            for (LevelChunkSection section : sections) {
-                if (section == null || section.hasOnlyAir()) continue;
-
-                for (int x = 0; x < 16; x++) {
-                    for (int z = 0; z < 16; z++) {
-                        for (int y = 0; y < 16; y++) {
-                            BlockState state = section.getBlockState(x, y, z);
-                            CompactOre ore = blockToOre.get(state.getBlock());
-                            if (ore == null) continue;
-
-                            if (random.nextFloat() >= ore.getSpawnProbability()) continue;
-
-                            BlockState compactState = compactBlockStates.get(ore.getResourceName());
-                            if (compactState != null) {
-                                section.setBlockState(x, y, z, compactState);
-                                changed = true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (changed) {
-            chunk.setUnsaved(true);
-        }
-        return changed;
-    }
-
-    private long getChunkSeed(ServerLevel level, ChunkPos pos) {
-        return getChunkSeedStatic(level, pos);
-    }
-
-    private static long getChunkSeedStatic(ServerLevel level, ChunkPos pos) {
+    private static long getChunkSeed(ServerLevel level, ChunkPos pos) {
         long worldSeed = level.getSeed();
         return worldSeed ^ ((long) pos.x * 341873128712L + (long) pos.z * 132897987541L);
-    }
-
-    /**
-     * Re-process all currently loaded chunks around players.
-     * Called after hot-reload so already-loaded chunks get the new compact ores
-     * without requiring the player to leave and re-enter the area.
-     *
-     * MUST be called on the server thread (use server.execute()).
-     *
-     * Steps:
-     * 1. Revert existing compact ores → base blocks
-     * 2. Re-generate compact ores with new settings
-     * 3. Send updated chunk data to all tracking clients
-     */
-    public static void reprocessLoadedChunks(MinecraftServer server) {
-        if (server == null) return;
-
-        int processed = 0;
-        int synced = 0;
-        for (ServerLevel level : server.getAllLevels()) {
-            int viewDist = server.getPlayerList().getViewDistance();
-
-            Set<Long> visited = new HashSet<>();
-            List<ServerPlayer> players = new ArrayList<>(level.players());
-
-            for (ServerPlayer player : players) {
-                ChunkPos center = player.chunkPosition();
-                for (int dx = -viewDist; dx <= viewDist; dx++) {
-                    for (int dz = -viewDist; dz <= viewDist; dz++) {
-                        int cx = center.x + dx;
-                        int cz = center.z + dz;
-                        long key = ChunkPos.asLong(cx, cz);
-                        if (!visited.add(key)) continue;
-
-                        LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
-                        if (chunk == null) continue;
-
-                        // Regenerate (revert + re-apply)
-                        boolean changed = regenerateChunk(level, chunk);
-                        processed++;
-
-                        // Send updated chunk to all players tracking it
-                        if (changed) {
-                            ClientboundLevelChunkWithLightPacket packet =
-                                    new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null);
-                            for (ServerPlayer p : players) {
-                                if (isChunkInViewDistance(p, cx, cz, viewDist)) {
-                                    p.connection.send(packet);
-                                    synced++;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        LOGGER.info("Compact Ores: Reprocessed {} loaded chunks, sent {} sync packets", processed, synced);
-    }
-
-    /** Check if a chunk is within a player's view distance. */
-    private static boolean isChunkInViewDistance(ServerPlayer player, int cx, int cz, int viewDist) {
-        ChunkPos pcp = player.chunkPosition();
-        return Math.abs(cx - pcp.x) <= viewDist && Math.abs(cz - pcp.z) <= viewDist;
     }
 }

@@ -4,6 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -51,6 +52,7 @@ public class ModdedOreScanner {
     public static List<AutoDiscoveryCache.OreEntry> scanModJars() {
         List<AutoDiscoveryCache.OreEntry> results = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
+        Set<String> disabled = AutoDiscoveryCache.loadDisabledOres();
         int scannedJars = 0;
         int skippedJars = 0;
 
@@ -100,7 +102,7 @@ public class ModdedOreScanner {
                         if (!isLikelyOreByName(blockName)) continue;
 
                         String fullId = modId + ":" + blockName;
-                        if (seenIds.contains(fullId)) continue;
+                        if (disabled.contains(fullId) || seenIds.contains(fullId)) continue;
                         seenIds.add(fullId);
 
                         String oreTexture = modId + ":block/" + blockName;
@@ -140,12 +142,16 @@ public class ModdedOreScanner {
      */
     public static List<AutoDiscoveryCache.OreEntry> scanRegistry() {
         List<AutoDiscoveryCache.OreEntry> results = new ArrayList<>();
+        Set<String> disabled = AutoDiscoveryCache.loadDisabledOres();
         int tagHits = 0, nameHits = 0, skipped = 0;
 
         for (var entry : ForgeRegistries.BLOCKS.getEntries()) {
             ResourceLocation blockId = entry.getKey().location();
             Block block = entry.getValue();
             String modId = blockId.getNamespace();
+
+            if (block instanceof EntityBlock) { skipped++; continue; }
+            if (disabled.contains(blockId.toString())) { skipped++; continue; }
 
             // Skip vanilla and our own blocks
             if ("minecraft".equals(modId) || CompactOres.MOD_ID.equals(modId)) continue;
@@ -239,6 +245,7 @@ public class ModdedOreScanner {
      * Full isLikelyOre check including tag + name heuristic.
      */
     public static boolean isLikelyOre(Block block, ResourceLocation blockId) {
+        if (block instanceof EntityBlock) return false;
         try {
             if (block.defaultBlockState().is(FORGE_ORES_TAG)) return true;
         } catch (Exception ignored) {}

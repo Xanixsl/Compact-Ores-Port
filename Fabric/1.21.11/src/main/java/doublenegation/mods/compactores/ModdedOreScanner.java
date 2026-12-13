@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.fabricmc.loader.api.FabricLoader;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -107,6 +108,7 @@ public class ModdedOreScanner {
         for (var entry : BuiltInRegistries.BLOCK.entrySet()) {
             Identifier blockId = entry.getKey().identifier();
             Block block = entry.getValue();
+            if (block instanceof EntityBlock) { skipped++; continue; }
             String modId = blockId.getNamespace();
 
             if ("minecraft".equals(modId) || CompactOres.MOD_ID.equals(modId)) continue;
@@ -155,6 +157,7 @@ public class ModdedOreScanner {
     }
 
     public static boolean isLikelyOre(Block block, Identifier blockId) {
+        if (block instanceof EntityBlock) return false;
         try {
             if (block.defaultBlockState().is(COMMON_ORES_TAG)) return true;
         } catch (Exception ignored) {}

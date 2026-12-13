@@ -513,10 +513,14 @@ public class OreConfigScreen extends Screen {
     private void saveAndApply() {
         Path configDir = FMLPaths.CONFIGDIR.get().resolve("compactores");
         Map<String, List<OreEntry>> oresByMod = new LinkedHashMap<>();
+        Set<String> disabledIds = new LinkedHashSet<>();
         boolean needsRestart = false;
 
         for (OreEntry entry : oreEntries) {
-            if (!entry.enabled) continue;
+            if (!entry.enabled) {
+                disabledIds.add(entry.blockId);
+                continue;
+            }
             oresByMod.computeIfAbsent(entry.modId, k -> new ArrayList<>()).add(entry);
             if (!entry.registered) needsRestart = true;
         }
@@ -582,6 +586,7 @@ public class OreConfigScreen extends Screen {
                     }
                 }
             }
+            AutoDiscoveryCache.saveDisabledOres(disabledIds);
         } catch (Exception e) {
             LOGGER.error("Failed to save ore configs", e);
             setStatus(Component.translatable("gui.compactores.config.save_error").getString(), C_RED);

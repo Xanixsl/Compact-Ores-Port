@@ -1,7 +1,7 @@
 {
     "schemaVersion": 1,
     "id": "compactores",
-    "version": "1.0.0-fabric",
+    "version": "1.0.1-fabric",
     "name": "Compact Ores Port",
     "description": "Port of Compact Ores by DoubleNegation to modern Minecraft versions.\nAdds rare compact ore variants to world generation that drop 3-5x more resources when mined.\nWorks with all vanilla ores (including ancient debris and deepslate variants) and any modded ores via config.\nFeatures: auto-discovery of modded ores, in-game config GUI, texture generation, retrogen support.\nPorted and maintained by: saylont\n\nПорт мода Compact Ores от DoubleNegation на новые версии Minecraft.\nДобавляет редкие компактные руды, которые дают в 3-5 раз больше ресурсов при добыче.\nРаботает со всеми ванильными и модовыми рудами.\nАвто-обнаружение руд, настройка через GUI, генерация текстур, ретро-генерация.\nПортировал: saylont",
     "authors": ["saylont"],

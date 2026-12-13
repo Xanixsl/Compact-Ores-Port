@@ -1,6 +1,8 @@
 package doublenegation.mods.compactores.config;
 
 import doublenegation.mods.compactores.CompactOre;
+import doublenegation.mods.compactores.CompactOres;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.apache.logging.log4j.LogManager;
@@ -78,18 +80,32 @@ public class ConfigLoader {
 
                 seenOres.add(oreId);
 
-                OreBuilder builder = new OreBuilder(oreId);
+                // Guard against invalid TOML section keys. A malformed resource
+                // location must never abort the whole config load.
+                if (ResourceLocation.tryParse(oreId) == null) {
+                    LOGGER.warn("Skipping ore '{}' in {} - invalid resource location", oreId, cf.getFileName());
+                    continue;
+                }
 
-                // Apply global settings
-                applyGlobal(builder, globalSettings);
-                // Apply local settings
-                applyLocal(builder, localConfig, cf.getFileName());
-                // Apply per-ore settings
-                applyOre(builder, oreConfig, cf.getFileName());
+                try {
+                    OreBuilder builder = new OreBuilder(oreId);
 
-                CompactOre ore = builder.build();
-                result.add(ore);
-                LOGGER.debug("Loaded compact ore: {}", ore);
+                    // Apply global settings
+                    applyGlobal(builder, globalSettings);
+                    // Apply local settings
+                    applyLocal(builder, localConfig, cf.getFileName());
+                    // Apply per-ore settings
+                    applyOre(builder, oreConfig, cf.getFileName());
+
+                    CompactOre ore = builder.build();
+                    result.add(ore);
+                    LOGGER.debug("Loaded compact ore: {}", ore);
+                } catch (Exception e) {
+                    // A malformed value (bad number/boolean, etc.) must not crash
+                    // the load; log the offending ore and move on.
+                    LOGGER.warn("Skipping ore '{}' in {} - invalid config: {}",
+                            oreId, cf.getFileName(), e.toString());
+                }
             }
         }
 
@@ -184,6 +200,26 @@ public class ConfigLoader {
     private static float toFloat(Object o) {
         if (o instanceof Number n) return n.floatValue();
         return Float.parseFloat(o.toString());
+    }
+
+    /**
+     * Mod ids that have a TOML file in the config directory. Used by the
+     * startup merger to distinguish an intentionally removed ore from one
+     * that has simply not been discovered yet.
+     */
+    public static Set<String> getConfiguredMods() {
+        Set<String> mods = new HashSet<>();
+        Path configDir = FMLPaths.CONFIGDIR.get().resolve(CONFIG_DIR);
+        if (!Files.exists(configDir)) return mods;
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(configDir, "*.toml")) {
+            for (Path file : stream) {
+                String name = file.getFileName().toString().replace(".toml", "");
+                if (!"_global".equals(name)) mods.add(name);
+            }
+        } catch (IOException e) {
+            LOGGER.warn("Failed to list configured mods: {}", e.getMessage());
+        }
+        return mods;
     }
 
     /**
