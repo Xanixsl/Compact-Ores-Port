@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 <img src="https://github.com/user-attachments/assets/97fb6b18-e961-49e5-90b3-ffaf9f0aea2a" alt="Compact Ores Port" width="200">
 
 # Compact Ores Port
@@ -80,7 +80,7 @@ The latest completed audit is **Forge 1.20.1 1.0.6**. Other builds are versioned
 
 ## Configuration
 
-- Press **K** in-game to open **Ruds**.
+- Press **K** in-game to open **Ores**.
 - Open the mod config to edit **Settings**.
 - Use `/compactores reload` after editing TOML files.
 - Retrogen is persisted per world and per dimension.
