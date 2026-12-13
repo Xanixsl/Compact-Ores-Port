@@ -1,7 +1,7 @@
 <div align="center">
 <img src="https://github.com/user-attachments/assets/97fb6b18-e961-49e5-90b3-ffaf9f0aea2a" alt="Compact Ores Port" width="200">
 
-**Rare compact ore variants with ×3–5 drops for Forge and Fabric**
+**Compact ore variants. &times;3&ndash;5 drops. For Forge &amp; Fabric.**
 
 MC 1.19.2 – 1.21.11 · 14 builds · English / Русский
 
@@ -100,27 +100,15 @@ The latest completed audit is **Forge 1.20.1 1.0.6**. Other builds are versioned
 
 <div align="center">
 
-<img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Compact Ores in world" width="90%">
-
-<img src="https://github.com/user-attachments/assets/89b081f1-364e-466f-aae3-3dbf6cf8d850" alt="Compact Ores close-up" width="90%">
-
-<em>Compact ore variants generate naturally alongside regular ores</em>
-
-<br><br>
-
-<img src="https://media.forgecdn.net/attachments/1568/187/nvidia_overlay_zkbio5wc91-png.png" alt="Compact Ores settings" width="90%">
-
-<em>Settings screen</em>
-
-<br><br>
-
-<img src="https://media.forgecdn.net/attachments/1568/188/nvidia_overlay_btafev0id2-png.png" alt="Compact Ores browser" width="90%">
-
-<em>Ore Browser</em>
+<table>
+<tr>
+<td width="33%"><img src="docs/images/ui/ores.png" alt="Compact Ores - Ores tab"><br><b>Ores</b><br><sub>Search, filters and ore rows</sub></td>
+<td width="33%"><img src="docs/images/ui/settings.png" alt="Compact Ores - Settings"><br><b>Settings</b><br><sub>Drop rules and world generation</sub></td>
+<td width="33%"><img src="docs/images/ui/browser.png" alt="Compact Ores - Ore Browser"><br><b>Ore Browser</b><br><sub>Add any registered block</sub></td>
+</tr>
+</table>
 
 </div>
----
-
 ## Building
 
 Requirements: JDK 17 for MC 1.19.2–1.20.1, JDK 21 for MC 1.21.x.
