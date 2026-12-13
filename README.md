@@ -99,8 +99,27 @@ The latest completed audit is **Forge 1.20.1 1.0.6**. Other builds are versioned
 
 ## Gallery
 
-Screenshots and configuration examples are available in the CurseForge project page and GitHub Issues.
+<div align="center">
 
+<img src="https://media.forgecdn.net/attachments/1562/842/1-png.png" alt="Compact Ores in world" width="90%">
+
+<img src="https://github.com/user-attachments/assets/89b081f1-364e-466f-aae3-3dbf6cf8d850" alt="Compact Ores close-up" width="90%">
+
+<em>Compact ore variants generate naturally alongside regular ores</em>
+
+<br><br>
+
+<img src="https://media.forgecdn.net/attachments/1568/187/nvidia_overlay_zkbio5wc91-png.png" alt="Compact Ores settings" width="90%">
+
+<em>Settings screen</em>
+
+<br><br>
+
+<img src="https://media.forgecdn.net/attachments/1568/188/nvidia_overlay_btafev0id2-png.png" alt="Compact Ores browser" width="90%">
+
+<em>Ore Browser</em>
+
+</div>
 ---
 
 ## Building
