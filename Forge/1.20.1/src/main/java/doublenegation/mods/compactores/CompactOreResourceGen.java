@@ -15,8 +15,13 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 /**
@@ -34,6 +39,21 @@ public class CompactOreResourceGen {
     private static final Logger LOGGER = LogManager.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+    /**
+     * Bumped whenever the texture-compositing algorithm changes so an old
+     * on-disk pack with a matching ore list is not reused with stale PNGs.
+     */
+    private static final String FINGERPRINT_VERSION = "compactores-rp-v2";
+
+    /**
+     * Single-flight guard. Generation, writes and pruning all happen under this
+     * monitor so two callers (commonSetup worker thread, /compactores reload,
+     * config screens) can never rewrite the pack concurrently. File writes are
+     * additionally atomic (temp file + atomic move) so a resource-pack reader
+     * sees either the previous complete file or the new one, never a partial.
+     */
+    private static final Object GENERATION_LOCK = new Object();
+
     // ── GT ore overlay texture cache ──────────────────────────────────
     private static BufferedImage cachedGTOverlay = null;
     private static boolean gtOverlayLoadAttempted = false;
@@ -46,9 +66,9 @@ public class CompactOreResourceGen {
 
     /**
      * Generate all resource JSONs and texture PNGs for the given ores.
-     * Uses a fingerprint-based cache: if the ore list hasn't changed since
-     * last generation AND the resource pack directory still exists, skips
-     * the expensive texture generation entirely for instant startup.
+     * Uses a content-digest cache: if the generation inputs are unchanged since
+     * the last run AND every expected artifact still exists on disk, the
+     * expensive texture generation is skipped for instant startup.
      */
     public static Path generateResourcePack(List<CompactOre> ores) {
         return generateResourcePack(ores, false);
@@ -56,35 +76,28 @@ public class CompactOreResourceGen {
 
     /**
      * Generate resource pack, optionally forcing full regeneration.
+     * The whole operation is single-flight: callers serialize on
+     * {@link #GENERATION_LOCK} so the pack is never rewritten concurrently.
      * @param forceRegenerate if true, ignore cache and regenerate everything
      */
     public static Path generateResourcePack(List<CompactOre> ores, boolean forceRegenerate) {
+        synchronized (GENERATION_LOCK) {
+            return generateResourcePackLocked(ores, forceRegenerate);
+        }
+    }
+
+    private static Path generateResourcePackLocked(List<CompactOre> ores, boolean forceRegenerate) {
         Path rpRoot = FMLPaths.CONFIGDIR.get().resolve("compactores").resolve("resourcepack");
 
         try {
-            // ── Fingerprint-based cache check ──────────────────────────
+            // ── Content-digest cache check ─────────────────────────────
             String fingerprint = computeFingerprint(ores);
             Path fingerprintFile = FMLPaths.CONFIGDIR.get().resolve("compactores").resolve("_resourcepack_hash.txt");
-            Path textureDir = rpRoot.resolve("assets").resolve(CompactOres.MOD_ID).resolve("textures").resolve("block");
 
-            if (!forceRegenerate && Files.exists(fingerprintFile) && Files.isDirectory(textureDir)) {
-                try {
-                    String savedFingerprint = Files.readString(fingerprintFile).trim();
-                    if (fingerprint.equals(savedFingerprint)) {
-                        // Verify at least one texture PNG exists
-                        boolean hasPngs = false;
-                        try (var stream = Files.list(textureDir)) {
-                            hasPngs = stream.anyMatch(p -> p.toString().endsWith(".png"));
-                        }
-                        if (hasPngs) {
-                            LOGGER.info("Compact Ores Port: Resource pack cache valid ({} ores, hash={}), skipping regeneration",
-                                    ores.size(), fingerprint.substring(0, 8));
-                            return rpRoot;
-                        }
-                    }
-                } catch (Exception e) {
-                    LOGGER.debug("Cache check failed, will regenerate: {}", e.getMessage());
-                }
+            if (!forceRegenerate && cacheIsValid(rpRoot, fingerprintFile, fingerprint, ores)) {
+                LOGGER.info("Compact Ores Port: Resource pack cache valid ({} ores, sha256={}), skipping regeneration",
+                        ores.size(), fingerprint.substring(0, 12));
+                return rpRoot;
             }
 
             long startTime = System.currentTimeMillis();
@@ -124,10 +137,15 @@ public class CompactOreResourceGen {
             // Tag: mineable/pickaxe
             generatePickaxeTag(rpRoot, ores);
 
-            // ── Save fingerprint for cache ──
+            // Remove artifacts left over from a previous (larger) ore list.
+            pruneStaleArtifacts(rpRoot, ores);
+
+            // ── Save fingerprint last: the cache only becomes valid once every
+            //    artifact write has landed, so a crash mid-generation cannot
+            //    leave a matching digest over an incomplete pack. ──
             try {
                 Files.createDirectories(fingerprintFile.getParent());
-                Files.writeString(fingerprintFile, fingerprint);
+                writeStringAtomically(fingerprintFile, fingerprint);
             } catch (Exception e) {
                 LOGGER.warn("Failed to save resource pack fingerprint: {}", e.getMessage());
             }
@@ -143,21 +161,120 @@ public class CompactOreResourceGen {
     }
 
     /**
-     * Compute a deterministic fingerprint of the ore list.
-     * Includes resource names and texture paths so any change triggers regen.
+     * A cached pack is only reusable when the stored content digest matches AND
+     * every artifact the current ore list should have generated is present.
+     * A single surviving PNG is not sufficient evidence of a complete pack.
+     */
+    private static boolean cacheIsValid(Path rpRoot, Path fingerprintFile, String fingerprint, List<CompactOre> ores) {
+        if (!Files.isRegularFile(fingerprintFile)) return false;
+        try {
+            if (!fingerprint.equals(Files.readString(fingerprintFile).trim())) return false;
+        } catch (Exception e) {
+            LOGGER.debug("Cache fingerprint read failed, will regenerate: {}", e.getMessage());
+            return false;
+        }
+        return allArtifactsPresent(rpRoot, ores);
+    }
+
+    /** Return true only if every expected generated artifact exists on disk. */
+    private static boolean allArtifactsPresent(Path rpRoot, List<CompactOre> ores) {
+        if (!Files.isRegularFile(rpRoot.resolve("pack.mcmeta"))) return false;
+        Path assets = rpRoot.resolve("assets").resolve(CompactOres.MOD_ID);
+        Path loot = rpRoot.resolve("data").resolve(CompactOres.MOD_ID).resolve("loot_tables/blocks");
+        for (CompactOre ore : ores) {
+            String name = ore.getResourceName();
+            if (!Files.isRegularFile(assets.resolve("blockstates").resolve(name + ".json"))) return false;
+            if (!Files.isRegularFile(assets.resolve("models/block").resolve(name + ".json"))) return false;
+            if (!Files.isRegularFile(assets.resolve("models/item").resolve(name + ".json"))) return false;
+            if (!Files.isRegularFile(loot.resolve(name + ".json"))) return false;
+            if (ore.isGenerateTexture()
+                    && !Files.isRegularFile(assets.resolve("textures/block").resolve(name + ".png"))) return false;
+        }
+        return Files.isRegularFile(rpRoot.resolve("data/minecraft/tags/blocks/mineable/pickaxe.json"));
+    }
+
+    /**
+     * Delete generated files that belong to no ore in the current list so a
+     * removed ore cannot leave a broken model/blockstate/atlas entry behind.
+     * Only the directories and extensions owned by this generator are touched.
+     */
+    private static void pruneStaleArtifacts(Path rpRoot, List<CompactOre> ores) {
+        Set<String> jsonNames = new HashSet<>();
+        Set<String> pngNames = new HashSet<>();
+        for (CompactOre ore : ores) {
+            String name = ore.getResourceName();
+            jsonNames.add(name + ".json");
+            if (ore.isGenerateTexture()) pngNames.add(name + ".png");
+        }
+
+        Path assets = rpRoot.resolve("assets").resolve(CompactOres.MOD_ID);
+        pruneDirectory(assets.resolve("blockstates"), jsonNames);
+        pruneDirectory(assets.resolve("models/block"), jsonNames);
+        pruneDirectory(assets.resolve("models/item"), jsonNames);
+        pruneDirectory(rpRoot.resolve("data").resolve(CompactOres.MOD_ID).resolve("loot_tables/blocks"), jsonNames);
+        pruneDirectory(assets.resolve("textures/block"), pngNames);
+    }
+
+    /** Delete regular {@code .json}/{@code .png} files inside {@code dir} not in {@code keep}. */
+    private static void pruneDirectory(Path dir, Set<String> keep) {
+        if (!Files.isDirectory(dir)) return;
+        try (var stream = Files.list(dir)) {
+            stream.filter(Files::isRegularFile).forEach(file -> {
+                String fileName = file.getFileName().toString();
+                if (keep.contains(fileName)) return;
+                if (!fileName.endsWith(".json") && !fileName.endsWith(".png")) return;
+                try {
+                    Files.deleteIfExists(file);
+                    LOGGER.info("Compact Ores Port: Pruned stale generated file {}", fileName);
+                } catch (IOException e) {
+                    LOGGER.warn("Failed to prune stale generated file {}: {}", file, e.getMessage());
+                }
+            });
+        } catch (IOException e) {
+            LOGGER.debug("Failed to scan {} for stale generated files: {}", dir, e.getMessage());
+        }
+    }
+
+    /**
+     * Compute a deterministic SHA-256 content digest of everything that affects
+     * the generated pack: the algorithm version plus each ore's resource name,
+     * texture paths, colour-diff mode and generate-texture flag. A 32-bit
+     * {@code List.hashCode()} is too weak — a collision would silently reuse
+     * stale textures — so a cryptographic digest is used instead.
      */
     private static String computeFingerprint(List<CompactOre> ores) {
         List<String> parts = new ArrayList<>();
         for (CompactOre ore : ores) {
-            parts.add(ore.getResourceName() + "|"
-                    + (ore.getOreTexture() != null ? ore.getOreTexture() : "")  + "|"
-                    + (ore.getRockTexture() != null ? ore.getRockTexture() : "") + "|"
-                    + ore.getMaxOreLayerColorDiff() + "|"
+            parts.add(ore.getResourceName() + "\u0000"
+                    + (ore.getOreTexture() != null ? ore.getOreTexture() : "")  + "\u0000"
+                    + (ore.getRockTexture() != null ? ore.getRockTexture() : "") + "\u0000"
+                    + ore.getMaxOreLayerColorDiff() + "\u0000"
                     + ore.isGenerateTexture());
         }
         Collections.sort(parts);
-        int hash = parts.hashCode();
-        return Integer.toHexString(hash) + "_" + ores.size();
+
+        StringBuilder canonical = new StringBuilder(FINGERPRINT_VERSION);
+        canonical.append('\n').append(parts.size()).append('\n');
+        for (String part : parts) {
+            canonical.append(part).append('\n');
+        }
+        return sha256Hex(canonical.toString());
+    }
+
+    private static String sha256Hex(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte b : hash) {
+                hex.append(Character.forDigit((b >> 4) & 0xF, 16));
+                hex.append(Character.forDigit(b & 0xF, 16));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            // SHA-256 is required by the JRE spec; this should never happen.
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 
     /* ══════════════════════════════════════════════════════════════════════
@@ -187,27 +304,31 @@ public class CompactOreResourceGen {
                 BufferedImage rockImg = ore.getRockTexture() != null ? loadTexture(ore.getRockTexture()) : null;
 
                 if (oreImg != null && rockImg != null) {
-                    BufferedImage result = generateCompactTexture(oreImg, rockImg,
+                    CompactTexture compact = generateCompactTexture(oreImg, rockImg,
                             ore.getMaxOreLayerColorDiff());
+                    BufferedImage result = compact.image;
 
-                    // Check if the algorithm produced meaningful ore layer pixels.
-                    // If the result equals the ore texture (no ore layer detected),
-                    // fall back to the shimmer effect for visual distinctiveness.
-                    if (isTextureEffectivelyUnchanged(oreImg, result)) {
-                        LOGGER.info("Ore layer detection produced no visible change for {} — using fallback shimmer",
+                    // Decide against the correct baseline: whether any ore layer was
+                    // recovered from the (rock-based) composite. Comparing the output
+                    // to the raw ore texture is wrong now that the rock texture is the
+                    // base — a transparent ore overlay would always look "changed" even
+                    // when zero ore pixels were detected, while a monolithic ore whose
+                    // every pixel is classified as ore would be treated as unchanged.
+                    if (!compact.meaningfulOreLayer) {
+                        LOGGER.info("Ore layer detection produced no usable ore layer for {} — using fallback shimmer",
                                 ore.getResourceName());
                         result = generateFallbackTexture(oreImg);
                         fallbacks++;
                     }
 
-                    ImageIO.write(result, "PNG", texturePath.toFile());
+                    writePngAtomically(result, texturePath);
                     generated++;
                 } else if (oreImg != null) {
                     // Rock texture missing or failed to load — use fallback shimmer
                     LOGGER.info("Rock texture unavailable for {} — using fallback shimmer texture",
                             ore.getResourceName());
                     BufferedImage result = generateFallbackTexture(oreImg);
-                    ImageIO.write(result, "PNG", texturePath.toFile());
+                    writePngAtomically(result, texturePath);
                     generated++;
                     fallbacks++;
                 } else if (rockImg != null) {
@@ -217,7 +338,7 @@ public class CompactOreResourceGen {
                     LOGGER.info("Ore texture unavailable for {} — generating compact-style placeholder with rock base",
                             ore.getResourceName());
                     BufferedImage result = generateCompactPlaceholder(rockImg, ore.getResourceName());
-                    ImageIO.write(result, "PNG", texturePath.toFile());
+                    writePngAtomically(result, texturePath);
                     generated++;
                     fallbacks++;
                 } else {
@@ -225,7 +346,7 @@ public class CompactOreResourceGen {
                     LOGGER.warn("No source textures for {}: ore={}, rock={} — generating colored placeholder",
                             ore.getResourceName(), ore.getOreTexture(), ore.getRockTexture());
                     BufferedImage result = generateCompactPlaceholderNoRock(ore.getResourceName());
-                    ImageIO.write(result, "PNG", texturePath.toFile());
+                    writePngAtomically(result, texturePath);
                     generated++;
                     fallbacks++;
                 }
@@ -576,10 +697,24 @@ public class CompactOreResourceGen {
      * ══════════════════════════════════════════════════════════════════════ */
 
     /**
+     * Result of {@link #generateCompactTexture}: the composited image plus
+     * whether the detector actually recovered a usable ore layer.
+     */
+    private static final class CompactTexture {
+        final BufferedImage image;
+        final boolean meaningfulOreLayer;
+
+        CompactTexture(BufferedImage image, boolean meaningfulOreLayer) {
+            this.image = image;
+            this.meaningfulOreLayer = meaningfulOreLayer;
+        }
+    }
+
+    /**
      * Generate the compact ore texture matching the original mod's algorithm.
      */
-    private static BufferedImage generateCompactTexture(BufferedImage oreImg, BufferedImage rockImg,
-                                                        int maxColorDiff) {
+    private static CompactTexture generateCompactTexture(BufferedImage oreImg, BufferedImage rockImg,
+                                                         int maxColorDiff) {
         int width = oreImg.getWidth();
         int height = Math.min(oreImg.getHeight(), width); // first frame for animated textures
 
@@ -605,6 +740,8 @@ public class CompactOreResourceGen {
             definiteLayer = findOreLayerSimple(oreImg, rockImg, width, height, Math.max(maxColorDiff, 1));
             borderlineLayer = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         }
+
+        boolean meaningful = hasMeaningfulOreLayer(oreImg, borderlineLayer, definiteLayer, width, height);
 
         // Compute offsets (original: max(1, size/16))
         int offX = Math.max(1, width / 16);
@@ -637,7 +774,58 @@ public class CompactOreResourceGen {
         g.drawImage(definiteLayer, offX, 0, null);
 
         g.dispose();
-        return result;
+        return new CompactTexture(result, meaningful);
+    }
+
+    /**
+     * Decide whether the detector recovered a usable ore layer, measured against
+     * the correct baseline (the no-op composition, which is the rock texture).
+     *
+     * <ul>
+     *   <li>Zero detected pixels means the output would equal the rock baseline
+     *       (e.g. a transparent ore overlay whose blobs all fall inside the rock
+     *       RGB range). That is undetectable → shimmer fallback.</li>
+     *   <li>A fully opaque ore whose every pixel is classified as ore is
+     *       monolithic: overlaying it merely reproduces the original block, so it
+     *       yields no visual compaction → shimmer fallback.</li>
+     *   <li>A solid texture that recovers &lt;2% of its pixels is effectively
+     *       unchanged.</li>
+     * </ul>
+     * A transparent ore overlay with any recovered blob stays meaningful (the
+     * rock-base background fix keeps the composite opaque), so overlay-based
+     * mods are not pushed into the see-through shimmer fallback.
+     */
+    private static boolean hasMeaningfulOreLayer(BufferedImage oreImg, BufferedImage borderline,
+                                                 BufferedImage definite, int width, int height) {
+        int total = width * height;
+        int opaqueOre = 0;
+        int detected = 0;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (((oreImg.getRGB(x, y) >>> 24) & 0xFF) != 0) {
+                    opaqueOre++;
+                }
+                boolean detectedHere = (((borderline.getRGB(x, y) >>> 24) & 0xFF) != 0)
+                        || (((definite.getRGB(x, y) >>> 24) & 0xFF) != 0);
+                if (detectedHere) detected++;
+            }
+        }
+
+        // Nothing recovered: the composite would be the bare rock baseline.
+        if (detected == 0) return false;
+
+        boolean solid = opaqueOre >= total * 0.98;
+        if (solid) {
+            // Monolithic ore: the whole solid block was classified as ore, so the
+            // overlay merely reproduces the original texture → no compaction.
+            if (detected >= opaqueOre * 0.98) return false;
+            // Solid texture with a near-zero ore fraction is effectively unchanged.
+            return detected >= total * 0.02;
+        }
+
+        // Transparent ore overlay: any recovered blob is a real layer on top of the
+        // rock base, and the rock-base background fix keeps the result opaque.
+        return true;
     }
 
     /**
@@ -780,27 +968,6 @@ public class CompactOreResourceGen {
      *  on top of the original ore texture. The result is visually distinct
      *  yet clearly recognizable as the original block.
      * ══════════════════════════════════════════════════════════════════════ */
-
-    /**
-     * Check whether the compact texture is effectively the same as the input.
-     * This happens when the ore-detection algorithm found zero ore-layer pixels
-     * (e.g. for monolithic blocks like ancient_debris).
-     */
-    private static boolean isTextureEffectivelyUnchanged(BufferedImage original, BufferedImage result) {
-        int w = original.getWidth();
-        int h = Math.min(original.getHeight(), w);
-        int diffPixels = 0;
-        int totalPixels = w * h;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                if (original.getRGB(x, y) != result.getRGB(x, y)) {
-                    diffPixels++;
-                }
-            }
-        }
-        // If fewer than 2% of pixels changed, consider it unchanged
-        return diffPixels < totalPixels * 0.02;
-    }
 
     /**
      * Generate a fallback "compact" texture when ore-layer detection fails.
@@ -1124,7 +1291,56 @@ public class CompactOreResourceGen {
     }
 
     private static void writeJson(Path path, Object data) throws IOException {
+        writeStringAtomically(path, GSON.toJson(data));
+    }
+
+    /* ══════════════════════════════════════════════════════════════════════
+     *  ATOMIC FILE WRITES
+     *  Each artifact is written to a sibling temp file and then moved into
+     *  place atomically. Combined with the single-flight generation lock this
+     *  means a resource-pack reader observes either the previous complete file
+     *  or the new complete file — never a half-written/truncated artifact.
+     * ══════════════════════════════════════════════════════════════════════ */
+
+    private static void writeStringAtomically(Path path, String content) throws IOException {
         Files.createDirectories(path.getParent());
-        Files.writeString(path, GSON.toJson(data));
+        Path tmp = tempFileFor(path);
+        try {
+            Files.writeString(tmp, content);
+            moveAtomically(tmp, path);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    private static void writePngAtomically(BufferedImage image, Path path) throws IOException {
+        Files.createDirectories(path.getParent());
+        Path tmp = tempFileFor(path);
+        try {
+            if (!ImageIO.write(image, "PNG", tmp.toFile())) {
+                throw new IOException("No PNG writer available for " + path.getFileName());
+            }
+            moveAtomically(tmp, path);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    private static Path tempFileFor(Path target) {
+        Path parent = target.getParent();
+        try {
+            return Files.createTempFile(parent, target.getFileName().toString() + ".", ".tmp");
+        } catch (IOException e) {
+            return parent.resolve(target.getFileName() + ".tmp");
+        }
+    }
+
+    private static void moveAtomically(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target,
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 }

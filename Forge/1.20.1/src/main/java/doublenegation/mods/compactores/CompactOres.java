@@ -1,6 +1,7 @@
 package doublenegation.mods.compactores;
 
 import com.mojang.brigadier.CommandDispatcher;
+import doublenegation.mods.compactores.cachedb.OreDatabase;
 import doublenegation.mods.compactores.config.ConfigLoader;
 import doublenegation.mods.compactores.config.ConfigScreenRegistration;
 import net.minecraft.ChatFormatting;
@@ -73,6 +74,18 @@ public class CompactOres {
     private static String lastError = null;
     private static String modChangeInfo = "unknown";
 
+    /** Effective Fortune cap used only for compact-ore loot rolls. */
+    public static final int DEFAULT_MAX_FORTUNE_LEVEL = 10;
+    private static int maxFortuneLevel = DEFAULT_MAX_FORTUNE_LEVEL;
+
+    public static int getMaxFortuneLevel() {
+        return maxFortuneLevel;
+    }
+
+    public static void setMaxFortuneLevel(int value) {
+        maxFortuneLevel = Math.max(0, Math.min(255, value));
+    }
+
     // Creative tab (1.20.1 DeferredRegister style)
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
@@ -87,6 +100,7 @@ public class CompactOres {
                     })
                     .displayItems((params, output) -> {
                         for (CompactOre ore : CompactOreRegistry.getAllOres()) {
+                            if (CompactOreState.isDisabled(ore.getBaseBlockId())) continue;
                             Block block = CompactOreRegistry.getBlockInstance(ore.getResourceName());
                             if (block != null) {
                                 output.accept(block);
@@ -101,36 +115,54 @@ public class CompactOres {
 
     /** Set to true after hot-reload so creative tabs can be rebuilt on the next client tick. */
     public static volatile boolean needsCreativeTabRebuild = false;
+    private static final List<Runnable> runtimeViewListeners = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void addRuntimeViewListener(Runnable listener) {
+        if (listener != null) runtimeViewListeners.add(listener);
+    }
+
+    public static void removeRuntimeViewListener(Runnable listener) {
+        runtimeViewListeners.remove(listener);
+    }
+
+    /** Refresh creative/JEI/other runtime views after a disabled-state change. */
+    public static void refreshRuntimeViews() {
+        for (Runnable listener : runtimeViewListeners) {
+            try { listener.run(); } catch (Exception e) {
+                LOGGER.warn("Compact Ores: runtime view refresh failed", e);
+            }
+        }
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            try { rebuildCreativeTab(); } catch (Exception e) {
+                LOGGER.warn("Compact Ores: creative tab refresh failed", e);
+            }
+        }
+    }
+
 
     public CompactOres() {
         LOGGER.info("Compact Ores Port initializing...");
+        CompactOreBootLog.start("Preparing ore database...");
 
-        // ─── Step 0: Compare mod list — detect new/updated mods ────────
+        // ��� Step 0: Open the incremental database, detect mod changes ��
+        OreDatabase database = OreDatabase.get();
         AutoDiscoveryCache.ModChangeResult modChange = AutoDiscoveryCache.checkModsChanged();
         boolean modsChanged = modChange.changed;
         modChangeInfo = modChange.reason;
         if (modsChanged) {
-            LOGGER.info("Step 0: Mod list changed ({}). Invalidating auto-discovery cache, forcing full rescan.",
+            LOGGER.info("Step 0: Mod list changed ({}). Only new/updated/removed mods are processed.",
                     modChange.reason);
-            // Delete old cache so JAR scan runs fresh
-            try {
-                java.nio.file.Path cachePath = net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get()
-                        .resolve("compactores").resolve("_auto_discovered.json");
-                if (java.nio.file.Files.exists(cachePath)) {
-                    java.nio.file.Files.delete(cachePath);
-                    LOGGER.info("  Deleted stale auto-discovery cache");
-                }
-            } catch (Exception e) {
-                LOGGER.warn("  Failed to delete cache: {}", e.getMessage());
-            }
         } else {
-            LOGGER.info("Step 0: Mod list unchanged — using existing cache");
+            LOGGER.info("Step 0: Mod list unchanged ({} mods) - reusing cached database, no JAR rescan.",
+                    database.getModCount());
         }
+        CompactOreBootLog.stage("Database ready: " + database.getModCount() + " mods");
 
-        // ─── Step 1: Load ores from TOML configs ───────────────────────
+        // ��� Step 1: Load ores from TOML configs �����������������������
         compactOres = ConfigLoader.loadOres();
         configOreCount = compactOres.size();
         LOGGER.info("Step 1: Loaded {} ores from TOML configs", configOreCount);
+        CompactOreBootLog.stage("Config: " + configOreCount + " ore definitions");
 
         // Explicitly disabled ores, plus auto-discovered ores from a mod
         // that already has a TOML file but whose section was removed. Both
@@ -143,7 +175,33 @@ public class CompactOres {
             LOGGER.info("  CONFIG: {} → {}", ore.getBaseBlockId(), ore.getResourceName());
         }
 
-        // ─── Step 2: Merge auto-discovered ores from previous scan ─────
+        // ─── Step 2: Incremental JAR scan for new/updated mods ─────────
+        long jarStart = System.currentTimeMillis();
+        List<AutoDiscoveryCache.OreEntry> jarOres = ModdedOreScanner.scanModJars();
+        jarScanCount = jarOres.size();
+        if (!jarOres.isEmpty()) {
+            Set<String> knownBaseIds = new HashSet<>();
+            for (CompactOre ore : compactOres) {
+                knownBaseIds.add(ore.getBaseBlockId());
+            }
+            for (AutoDiscoveryCache.OreEntry entry : jarOres) {
+                if (!knownBaseIds.contains(entry.blockId)) {
+                    compactOres.add(AutoDiscoveryCache.toCompactOre(entry));
+                    knownBaseIds.add(entry.blockId);
+                    jarMergedCount++;
+                    LOGGER.info("  JAR+: {} (pre-discovered from mod JAR)", entry.blockId);
+                }
+            }
+            LOGGER.info("Step 2: JAR scan found {} ores, merged {} new (total: {})",
+                    jarScanCount, jarMergedCount, compactOres.size());
+        } else if (!modsChanged) {
+            LOGGER.info("Step 2: JAR scan skipped — no new/updated mods (cache reused)");
+        } else {
+            LOGGER.info("Step 2: No ore-like blocks found in changed mod JARs");
+        }
+        CompactOreBootLog.stage("JAR scan: " + jarScanCount + " ore candidates");
+
+        // ─── Step 3: Merge active ores (cached + just scanned) ─────────
         List<AutoDiscoveryCache.OreEntry> discovered = AutoDiscoveryCache.load();
         cacheOreCount = discovered.size();
         if (!discovered.isEmpty()) {
@@ -152,56 +210,22 @@ public class CompactOres {
                 knownBaseIds.add(ore.getBaseBlockId());
             }
             for (AutoDiscoveryCache.OreEntry entry : discovered) {
-                if (suppressed.contains(entry.blockId)) continue;
-                String modId = entry.blockId.contains(":")
-                        ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";
-                if (configuredMods.contains(modId) && !configuredIds.contains(entry.blockId)) {
-                    suppressed.add(entry.blockId);
-                    LOGGER.info("  CACHE-: {} (disabled or removed from config)", entry.blockId);
-                    continue;
-                }
                 if (!knownBaseIds.contains(entry.blockId)) {
                     compactOres.add(AutoDiscoveryCache.toCompactOre(entry));
                     knownBaseIds.add(entry.blockId);
                     cacheMergedCount++;
-                    LOGGER.info("  CACHE+: {} (merged from auto-discovery)", entry.blockId);
+                    LOGGER.info("  CACHE+: {} (merged from database)", entry.blockId);
                 }
             }
-            LOGGER.info("Step 2: Cache had {} entries, merged {} new ores (total: {})",
+            LOGGER.info("Step 3: Database has {} active ores, merged {} new (total: {})",
                     cacheOreCount, cacheMergedCount, compactOres.size());
         } else {
-            LOGGER.info("Step 2: No auto-discovery cache found (first run?)");
+            LOGGER.info("Step 3: Ore database has no active ores yet");
         }
-
-        // ─── Step 2.5: Pre-scan mod JARs for ore blockstates ────────────
-        List<AutoDiscoveryCache.OreEntry> jarOres = ModdedOreScanner.scanModJars();
-        jarScanCount = jarOres.size();
-        if (!jarOres.isEmpty()) {
-            Set<String> knownBaseIds2 = new HashSet<>();
-            for (CompactOre ore : compactOres) {
-                knownBaseIds2.add(ore.getBaseBlockId());
-            }
-            for (AutoDiscoveryCache.OreEntry entry : jarOres) {
-                if (suppressed.contains(entry.blockId)) continue;
-                String modId = entry.blockId.contains(":")
-                        ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";
-                if (configuredMods.contains(modId) && !configuredIds.contains(entry.blockId)) {
-                    suppressed.add(entry.blockId);
-                    LOGGER.info("  JAR-: {} (disabled or removed from config)", entry.blockId);
-                    continue;
-                }
-                if (!knownBaseIds2.contains(entry.blockId)) {
-                    compactOres.add(AutoDiscoveryCache.toCompactOre(entry));
-                    knownBaseIds2.add(entry.blockId);
-                    jarMergedCount++;
-                    LOGGER.info("  JAR+: {} (pre-discovered from mod JAR)", entry.blockId);
-                }
-            }
-            LOGGER.info("Step 2.5: JAR scan found {} ores, merged {} new (total: {})",
-                    jarScanCount, jarMergedCount, compactOres.size());
-        } else {
-            LOGGER.info("Step 2.5: No ore-like blocks found in mod JARs");
-        }
+        CompactOreBootLog.stage("Cache: " + cacheOreCount + " known ores");
+        long mergeElapsed = System.currentTimeMillis() - jarStart;
+        LOGGER.info("Startup ore merge complete in {} ms ({} config + {} JAR + {} cache merged)",
+                mergeElapsed, configOreCount, jarMergedCount, cacheMergedCount);
 
         // ─── Step 3: Register all blocks/items ─────────────────────────
         CompactOreRegistry.setSuppressedBaseIds(suppressed);
@@ -209,11 +233,13 @@ public class CompactOres {
         totalRegistered = compactOres.size();
         LOGGER.info("Step 3: Registered {} compact ore blocks+items via DeferredRegister",
                 totalRegistered);
+        CompactOreBootLog.stage("Registering " + totalRegistered + " compact ores");
 
-        // ─── Step 4: Generate resource pack ─────────────────────────────
+        // ��� Step 4: Generate resource pack �����������������������������
         resourcePackPath = CompactOreResourceGen.generateResourcePack(compactOres, modsChanged);
         LOGGER.info("Step 4: Resource pack generated at {}{}", resourcePackPath,
                 modsChanged ? " (forced regen: mod list changed)" : "");
+        CompactOreBootLog.stage("Textures: " + compactOres.size() + " ores generated");
 
         // ─── Step 5: Hook events ────────────────────────────────────────
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -242,21 +268,62 @@ public class CompactOres {
      * Scan for modded ores and save for next restart.
      */
     private void commonSetup(FMLCommonSetupEvent event) {
+        // RegisterEvent has already fired at this point. Merge everything that
+        // Phase 2 discovered (vanilla + all loaded mod ore blocks) into the
+        // startup list before WorldGen/resource/creative views are built.
+        List<CompactOre> phase2 = CompactOreRegistry.getPhase2Ores();
+        if (!phase2.isEmpty()) {
+            Set<String> knownBaseIds = new HashSet<>();
+            for (CompactOre ore : compactOres) knownBaseIds.add(ore.getBaseBlockId());
+            int merged = 0;
+            for (CompactOre ore : phase2) {
+                if (!knownBaseIds.contains(ore.getBaseBlockId())) {
+                    compactOres.add(ore);
+                    knownBaseIds.add(ore.getBaseBlockId());
+                    merged++;
+                }
+            }
+            CompactOreRegistry.mergePhase2Ores();
+            phase2RegisteredCount = phase2.size();
+            totalRegistered = compactOres.size();
+            LOGGER.info("CommonSetup Phase 2 merge: {} new ores (total: {})", merged, totalRegistered);
+            CompactOreBootLog.stage("Auto-discovered " + phase2.size() + " more ores");
+        }
+
         CompactOreWorldGen.init(compactOres);
         LOGGER.info("Compact Ores Port: {} ore types active for WorldGen", compactOres.size());
 
         event.enqueueWork(() -> {
             try {
-                // Scan full registry
-                List<AutoDiscoveryCache.OreEntry> allFoundOres = ModdedOreScanner.scanRegistry();
-                scanFoundCount = allFoundOres.size();
-                LOGGER.info("CommonSetup scan: {} ore-like blocks found in registry", scanFoundCount);
+                long stageStart = System.currentTimeMillis();
+                OreDatabase database = OreDatabase.get();
 
-                // Save cache for next restart
-                AutoDiscoveryCache.save(allFoundOres);
+                // ── Incremental registry enrichment for changed mods only ──
+                Set<String> modsToScan = database.getModsNeedingRegistryScan();
+                if (modsToScan.isEmpty()) {
+                    scanFoundCount = database.getActiveOreCount();
+                    LOGGER.info("CommonSetup: registry scan skipped — all {} active ores reused from cache",
+                            scanFoundCount);
+                } else {
+                    long registryStart = System.currentTimeMillis();
+                    ModdedOreScanner.RegistryScanResult scan =
+                            ModdedOreScanner.scanRegistryIncremental(modsToScan);
+                    long registryMs = System.currentTimeMillis() - registryStart;
+                    database.applyRegistryScan(scan.ores, scan.items, modsToScan, registryMs);
+                    scanFoundCount = scan.entries.size();
+                    LOGGER.info("CommonSetup: registry scan for {} mod(s) in {} ms — {} ores, {} items",
+                            modsToScan.size(), registryMs, scan.ores.size(), scan.items.size());
+                }
 
-                // Save mod fingerprint for next launch comparison
-                AutoDiscoveryCache.saveModFingerprint(AutoDiscoveryCache.buildCurrentFingerprint());
+                // Active ore set (cached unchanged mods + freshly scanned changed mods)
+                List<AutoDiscoveryCache.OreEntry> allFoundOres = AutoDiscoveryCache.load();
+
+                // Persist database (harvest/item data + startup cache timings)
+                long saveStart = System.currentTimeMillis();
+                boolean saved = database.save();
+                if (!saved) LOGGER.error("CommonSetup: database save FAILED");
+                LOGGER.info("CommonSetup: database saved={} in {} ms", saved,
+                        System.currentTimeMillis() - saveStart);
 
                 // Generate TOML configs
                 int newConfigs = ModdedOreScanner.generateMissingConfigs(
@@ -270,7 +337,6 @@ public class CompactOres {
                 Set<String> knownBaseIds = new HashSet<>();
                 for (CompactOre ore : compactOres) knownBaseIds.add(ore.getBaseBlockId());
                 for (AutoDiscoveryCache.OreEntry entry : allFoundOres) {
-                    if (CompactOreRegistry.isSuppressed(entry.blockId)) continue;
                     if (!knownBaseIds.contains(entry.blockId)) {
                         fullList.add(AutoDiscoveryCache.toCompactOre(entry));
                         knownBaseIds.add(entry.blockId);
@@ -283,7 +349,6 @@ public class CompactOres {
                 for (CompactOre ore : compactOres) registeredBases.add(ore.getBaseBlockId());
                 needRestartNames = new ArrayList<>();
                 for (AutoDiscoveryCache.OreEntry entry : allFoundOres) {
-                    if (CompactOreRegistry.isSuppressed(entry.blockId)) continue;
                     if (!registeredBases.contains(entry.blockId)) {
                         needRestartNames.add(entry.blockId);
                     }
@@ -298,6 +363,9 @@ public class CompactOres {
                 } else {
                     LOGGER.info("Compact Ores: All discovered ores are already registered. No restart needed.");
                 }
+
+                LOGGER.info("CommonSetup completed in {} ms", System.currentTimeMillis() - stageStart);
+                CompactOreBootLog.finish("Ready: " + totalRegistered + " compact ores");
             } catch (Exception e) {
                 lastError = e.getMessage();
                 LOGGER.error("Compact Ores: Modded ore scan FAILED!", e);
@@ -512,6 +580,10 @@ public class CompactOres {
         try {
             long startTime = System.currentTimeMillis();
 
+            // Reload the persisted disabled set first so every view below sees
+            // the same runtime state.
+            CompactOreState.reload();
+
             // Step 1: Reload TOML configs
             List<CompactOre> reloaded = ConfigLoader.loadOres();
 
@@ -520,19 +592,13 @@ public class CompactOres {
             Set<String> configuredIds = new HashSet<>();
             for (CompactOre ore : reloaded) configuredIds.add(ore.getBaseBlockId());
 
-            // Step 2: Merge from auto-discovery cache
+            // Step 2: Merge active ores from the database
+            OreDatabase database = OreDatabase.get();
             List<AutoDiscoveryCache.OreEntry> cached = AutoDiscoveryCache.load();
             Set<String> knownBaseIds = new HashSet<>();
             for (CompactOre ore : reloaded) knownBaseIds.add(ore.getBaseBlockId());
             int mergedFromCache = 0;
             for (AutoDiscoveryCache.OreEntry entry : cached) {
-                if (suppressed.contains(entry.blockId)) continue;
-                String modId = entry.blockId.contains(":")
-                        ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";
-                if (configuredMods.contains(modId) && !configuredIds.contains(entry.blockId)) {
-                    suppressed.add(entry.blockId);
-                    continue;
-                }
                 if (!knownBaseIds.contains(entry.blockId)) {
                     reloaded.add(AutoDiscoveryCache.toCompactOre(entry));
                     knownBaseIds.add(entry.blockId);
@@ -540,17 +606,19 @@ public class CompactOres {
                 }
             }
 
-            // Step 3: Re-scan registry for any new ores (like CommonSetup does)
-            List<AutoDiscoveryCache.OreEntry> scanned = ModdedOreScanner.scanRegistry();
+            // Step 3: Explicit full registry refresh (user-triggered) -> database
+            long registryStart = System.currentTimeMillis();
+            ModdedOreScanner.RegistryScanResult scan = ModdedOreScanner.scanRegistryIncremental(null);
+            long registryMs = System.currentTimeMillis() - registryStart;
+            database.applyRegistryScan(scan.ores, scan.items, database.getPresentModIds(), registryMs);
+            if (!database.save()) {
+                player.sendSystemMessage(prefix.copy().append(
+                        Component.translatable("commands.compactores.reload.error", "database save failed")
+                                .withStyle(ChatFormatting.RED)));
+            }
+
             int mergedFromScan = 0;
-            for (AutoDiscoveryCache.OreEntry entry : scanned) {
-                if (suppressed.contains(entry.blockId)) continue;
-                String modId = entry.blockId.contains(":")
-                        ? entry.blockId.substring(0, entry.blockId.indexOf(':')) : "minecraft";
-                if (configuredMods.contains(modId) && !configuredIds.contains(entry.blockId)) {
-                    suppressed.add(entry.blockId);
-                    continue;
-                }
+            for (AutoDiscoveryCache.OreEntry entry : scan.entries) {
                 if (!knownBaseIds.contains(entry.blockId)) {
                     reloaded.add(AutoDiscoveryCache.toCompactOre(entry));
                     knownBaseIds.add(entry.blockId);
@@ -558,10 +626,8 @@ public class CompactOres {
                 }
             }
 
-            // Step 4: Save updated cache
-            AutoDiscoveryCache.save(scanned);
-
-            // Step 5: Update runtime data
+            // Step 5: Update runtime data (keep auto-discovered Phase 2 ores)
+            reloaded = withPhase2(reloaded);
             compactOres = reloaded;
             CompactOreRegistry.setSuppressedBaseIds(suppressed);
             CompactOreRegistry.updateOreData(reloaded);
@@ -581,6 +647,7 @@ public class CompactOres {
             if (FMLEnvironment.dist == Dist.CLIENT) {
                 try { rebuildCreativeTab(); } catch (Exception ignored) {}
             }
+            refreshRuntimeViews();
 
             long elapsed = System.currentTimeMillis() - startTime;
 
@@ -658,44 +725,10 @@ public class CompactOres {
      */
     @SubscribeEvent
     public void onBlockBroken(BlockEvent.BreakEvent event) {
-        if (event.getLevel().isClientSide()) return;
-        if (!(event.getLevel() instanceof ServerLevel serverLevel)) return;
-
-        BlockState state = event.getState();
-        Block block = state.getBlock();
-
-        if (!(block instanceof CompactOreBlock compactBlock)) return;
-
-        // If using getDrops mode, drops are already handled by the block itself
-        if (compactBlock.getOreData().isUseGetDrops()) return;
-
-        Player player = event.getPlayer();
-        if (player.isCreative()) return;
-
-        // Check if player can harvest (delegate to base ore requirements)
-        if (!compactBlock.canPlayerHarvest(player)) return;
-
-        Block baseBlock = compactBlock.getBaseBlock();
-        if (baseBlock == null) return;
-
-        BlockPos pos = event.getPos();
-        ItemStack tool = player.getMainHandItem();
-
-        // Get base ore state for drop calculation
-        BlockState baseState = baseBlock.defaultBlockState();
-
-        // Calculate roll count
-        int rolls = compactBlock.getRandomRolls();
-
-        // Drop items (rolls times the base drops, re-rolling each time for Fortune variation)
-        for (int i = 0; i < rolls; i++) {
-            List<ItemStack> thisRoll = Block.getDrops(baseState, serverLevel, pos, null, player, tool);
-            for (ItemStack drop : thisRoll) {
-                Block.popResource(serverLevel, pos, drop);
-            }
-        }
+        // Drops are handled by CompactOreBlock.getDrops so protection-mod
+        // cancellation, explosions, automation and /fill cannot duplicate or
+        // lose items. Keep the listener as a compatibility hook only.
     }
-
     public static List<CompactOre> getCompactOres() {
         return compactOres;
     }
@@ -707,33 +740,39 @@ public class CompactOres {
      * Updates:
      * 1. The static ore list
      * 2. The registry ore data (so CompactOreBlock reads fresh values)
-     * 3. WorldGen maps + clears generated-chunk cache for retrogen
+     * 3. WorldGen maps; persistent per-level retrogen index is retained
      */
-    public static void hotReload(List<CompactOre> newOres) {
-        compactOres = newOres;
-        CompactOreRegistry.updateOreData(newOres);
-        CompactOreWorldGen.init(newOres);
-
-        // Reprocess all loaded chunks on the SERVER thread (thread safety!)
-        try {
-            var server = ServerLifecycleHooks.getCurrentServer();
-            if (server != null) {
-                server.execute(() -> {
-                    try {
-                        CompactOreWorldGen.reprocessLoadedChunks(server);
-                    } catch (Exception e) {
-                        LOGGER.warn("Failed to reprocess loaded chunks", e);
-                    }
-                });
+    /**
+     * Ensure Phase 2 auto-discovered ores stay active after a config reload.
+     * Config entries win over placeholders for the same base block.
+     */
+    private static List<CompactOre> withPhase2(List<CompactOre> configured) {
+        List<CompactOre> merged = new ArrayList<>(configured);
+        Set<String> known = new HashSet<>();
+        for (CompactOre ore : merged) known.add(ore.getBaseBlockId());
+        for (CompactOre ore : CompactOreRegistry.getPhase2Ores()) {
+            if (known.add(ore.getBaseBlockId())) {
+                merged.add(ore);
             }
-        } catch (Exception e) {
-            LOGGER.warn("Failed to schedule chunk reprocessing", e);
         }
+        merged.sort(Comparator.naturalOrder());
+        return merged;
+    }
 
+    public static void hotReload(List<CompactOre> newOres) {
+        List<CompactOre> merged = withPhase2(newOres);
+        compactOres = merged;
+        CompactOreRegistry.updateOreData(merged);
+        CompactOreWorldGen.init(merged);
+
+        // Never rewrite loaded chunks here: player-placed compact blocks must
+        // survive config saves. The persistent per-level index decides what is
+        // eligible for retrogen on subsequent chunk loads.
         // Schedule creative tab rebuild for the next client tick
         if (FMLEnvironment.dist == Dist.CLIENT) {
             needsCreativeTabRebuild = true;
         }
+        refreshRuntimeViews();
 
         LOGGER.info("Compact Ores Port: Hot-reloaded {} ores", newOres.size());
     }

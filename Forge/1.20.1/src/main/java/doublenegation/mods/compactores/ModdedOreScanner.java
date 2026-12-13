@@ -1,11 +1,14 @@
 package doublenegation.mods.compactores;
 
+import doublenegation.mods.compactores.cachedb.DbModel;
+import doublenegation.mods.compactores.cachedb.OreDatabase;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraftforge.fml.ModList;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.apache.logging.log4j.LogManager;
@@ -16,8 +19,6 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 /**
  * Scans the full Forge block registry for ore blocks.
@@ -26,7 +27,7 @@ import java.util.zip.ZipFile;
  * their blocks, so we see the complete registry. Tags may or may not be loaded.
  * <p>
  * Results:
- * 1. Saved to _auto_discovered.json (persistent cache for next launch)
+ * 1. Persisted in the incremental database under config/compactores/db
  * 2. TOML configs generated (for user customization)
  */
 public class ModdedOreScanner {
@@ -42,92 +43,26 @@ public class ModdedOreScanner {
     // ═══════════════════════════════════════════════════════════════════
 
     /**
-     * Pre-registration scan: look inside installed mod JARs for blockstate files
-     * with ore-like names. Called during mod construction BEFORE Forge registry
-     * is populated. This allows us to discover modded ores and register compact
-     * versions immediately on the FIRST launch — no restart needed.
+     * Pre-registration scan: look inside the JARs of new/updated mods for
+     * blockstate files with ore-like names. Called during mod construction
+     * BEFORE the Forge registry is populated.
+     * <p>
+     * This is incremental: unchanged mods are never re-read; their entries are
+     * reused from {@link OreDatabase}. Only the JARs of mods that were added,
+     * updated or whose content fingerprint changed are opened.
      *
-     * @return list of ore entries discovered from mod JAR assets
+     * @return ore entries newly discovered from changed mod JARs this run
      */
     public static List<AutoDiscoveryCache.OreEntry> scanModJars() {
-        List<AutoDiscoveryCache.OreEntry> results = new ArrayList<>();
-        Set<String> seenIds = new HashSet<>();
-        int scannedJars = 0;
-        int skippedJars = 0;
-
-        // Collect loaded mod IDs (to filter relevant namespaces)
-        Set<String> loadedModIds = new HashSet<>();
-        for (var modInfo : ModList.get().getMods()) {
-            loadedModIds.add(modInfo.getModId());
+        long start = System.currentTimeMillis();
+        List<DbModel.OreRecord> found = OreDatabase.get().scanChangedJars();
+        List<AutoDiscoveryCache.OreEntry> results = new ArrayList<>(found.size());
+        for (DbModel.OreRecord record : found) {
+            results.add(new AutoDiscoveryCache.OreEntry(
+                    record.blockId, record.oreTexture, record.rockTexture));
         }
-
-        // Scan mod JARs directly from the mods directory using standard ZipFile
-        Path modsDir = FMLPaths.MODSDIR.get();
-        LOGGER.info("JAR scan: mods directory = {}", modsDir);
-
-        if (!Files.isDirectory(modsDir)) {
-            LOGGER.warn("JAR scan: mods directory not found!");
-            return results;
-        }
-
-        try (DirectoryStream<Path> jarStream = Files.newDirectoryStream(modsDir, "*.jar")) {
-            for (Path jarPath : jarStream) {
-                try (ZipFile zip = new ZipFile(jarPath.toFile())) {
-                    Set<String> modsInThisJar = new HashSet<>();
-                    Enumeration<? extends ZipEntry> entries = zip.entries();
-
-                    while (entries.hasMoreElements()) {
-                        ZipEntry entry = entries.nextElement();
-                        String name = entry.getName();
-
-                        // Match: assets/<modid>/blockstates/<blockname>.json
-                        if (!name.startsWith("assets/") || !name.endsWith(".json")) continue;
-                        if (!name.contains("/blockstates/")) continue;
-
-                        String[] parts = name.split("/");
-                        if (parts.length != 4) continue;
-                        if (!"assets".equals(parts[0]) || !"blockstates".equals(parts[2])) continue;
-
-                        String modId = parts[1];
-                        String blockName = parts[3].substring(0, parts[3].length() - 5);
-
-                        // Skip non-content / our own mod
-                        if ("minecraft".equals(modId) || "forge".equals(modId)
-                                || CompactOres.MOD_ID.equals(modId)) continue;
-
-                        // Only include if the mod is actually loaded
-                        if (!loadedModIds.contains(modId)) continue;
-
-                        if (!isLikelyOreByName(blockName)) continue;
-
-                        String fullId = modId + ":" + blockName;
-                        if (seenIds.contains(fullId)) continue;
-                        seenIds.add(fullId);
-
-                        String oreTexture = modId + ":block/" + blockName;
-                        String rockTexture = guessRockTexture(new ResourceLocation(fullId));
-
-                        results.add(new AutoDiscoveryCache.OreEntry(fullId, oreTexture, rockTexture));
-                        modsInThisJar.add(modId);
-                        LOGGER.info("JAR scan: found ore '{}' in {}", fullId, jarPath.getFileName());
-                    }
-
-                    if (!modsInThisJar.isEmpty()) {
-                        scannedJars++;
-                    } else {
-                        skippedJars++;
-                    }
-                } catch (Exception e) {
-                    LOGGER.debug("Failed to scan {}: {}", jarPath.getFileName(), e.getMessage());
-                    skippedJars++;
-                }
-            }
-        } catch (IOException e) {
-            LOGGER.warn("Failed to list mods directory: {}", e.getMessage());
-        }
-
-        LOGGER.info("Compact Ores JAR scan: found {} ore-like blocks from {} JARs ({} without ores)",
-                results.size(), scannedJars, skippedJars);
+        LOGGER.info("Compact Ores JAR scan: {} ore-like blocks from changed mods in {} ms",
+                results.size(), System.currentTimeMillis() - start);
         return results;
     }
 
@@ -191,6 +126,113 @@ public class ModdedOreScanner {
     }
 
     /**
+     * Detailed registry scan, filtered to a set of mod namespaces, producing
+     * serializable ore/item records (textures + harvest data) for the database.
+     *
+     * @param modFilter namespaces to scan, or {@code null} to scan every mod
+     */
+    public static RegistryScanResult scanRegistryIncremental(Collection<String> modFilter) {
+        RegistryScanResult result = new RegistryScanResult();
+        Set<String> filter = modFilter == null ? null : new HashSet<>(modFilter);
+        long now = System.currentTimeMillis();
+
+        for (var entry : ForgeRegistries.BLOCKS.getEntries()) {
+            ResourceLocation blockId = entry.getKey().location();
+            Block block = entry.getValue();
+            String modId = blockId.getNamespace();
+
+            if (filter != null && !filter.contains(modId)) continue;
+            if ("minecraft".equals(modId) || CompactOres.MOD_ID.equals(modId)) continue;
+            if (block instanceof EntityBlock) { result.skipped++; continue; }
+
+            boolean isOre = false;
+            String source = "registry";
+
+            try {
+                if (block.defaultBlockState().is(FORGE_ORES_TAG)) {
+                    isOre = true;
+                    source = "tag";
+                    result.tagHits++;
+                }
+            } catch (Exception ignored) {}
+
+            if (!isOre && isLikelyOreByName(blockId.getPath())) {
+                isOre = true;
+                result.nameHits++;
+            }
+
+            if (!isOre) { result.skipped++; continue; }
+
+            String fullId = blockId.toString();
+            String oreTexture = modId + ":block/" + blockId.getPath();
+            String rockTexture = guessRockTexture(blockId);
+
+            DbModel.OreRecord ore = new DbModel.OreRecord();
+            ore.blockId = fullId;
+            ore.modId = modId;
+            ore.oreTexture = oreTexture;
+            ore.rockTexture = rockTexture;
+            ore.source = source;
+            ore.present = true;
+            ore.lastSeen = now;
+            readHarvestData(block, ore);
+            result.ores.add(ore);
+            result.entries.add(new AutoDiscoveryCache.OreEntry(fullId, oreTexture, rockTexture));
+
+            var item = ForgeRegistries.ITEMS.getValue(blockId);
+            if (item != null) {
+                DbModel.ItemRecord itemRecord = new DbModel.ItemRecord();
+                itemRecord.itemId = blockId.toString();
+                itemRecord.modId = modId;
+                itemRecord.texture = modId + ":item/" + blockId.getPath();
+                itemRecord.present = true;
+                itemRecord.lastSeen = now;
+                result.items.add(itemRecord);
+            }
+        }
+
+        LOGGER.info("Registry scan ({} mods): {} ores ({} tag, {} name), {} items, {} blocks skipped",
+                filter == null ? "all" : String.valueOf(filter.size()), result.ores.size(),
+                result.tagHits, result.nameHits, result.items.size(), result.skipped);
+        return result;
+    }
+
+    /** Read 1.20.1 harvest data from block state/tags. Best effort, never throws. */
+    private static void readHarvestData(Block block, DbModel.OreRecord ore) {
+        try {
+            BlockState state = block.defaultBlockState();
+            ore.requiresCorrectTool = state.requiresCorrectToolForDrops();
+            ore.destroyTime = block.defaultDestroyTime();
+            ore.explosionResistance = block.getExplosionResistance();
+        } catch (Throwable ignored) {
+            // basic block properties unavailable: keep defaults
+        }
+        try {
+            BlockState state = block.defaultBlockState();
+            if (state.is(BlockTags.MINEABLE_WITH_PICKAXE)) ore.mineableTag = "pickaxe";
+            else if (state.is(BlockTags.MINEABLE_WITH_AXE)) ore.mineableTag = "axe";
+            else if (state.is(BlockTags.MINEABLE_WITH_SHOVEL)) ore.mineableTag = "shovel";
+            else if (state.is(BlockTags.MINEABLE_WITH_HOE)) ore.mineableTag = "hoe";
+
+            if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) ore.needsTool = "diamond";
+            else if (state.is(BlockTags.NEEDS_IRON_TOOL)) ore.needsTool = "iron";
+            else if (state.is(BlockTags.NEEDS_STONE_TOOL)) ore.needsTool = "stone";
+        } catch (Throwable ignored) {
+            // tags may not be bound this early; keep core fields only
+        }
+    }
+
+    /** Result of a filtered registry scan. */
+    public static class RegistryScanResult {
+        public final List<DbModel.OreRecord> ores = new ArrayList<>();
+        public final List<DbModel.ItemRecord> items = new ArrayList<>();
+        public final List<AutoDiscoveryCache.OreEntry> entries = new ArrayList<>();
+        public int tagHits;
+        public int nameHits;
+        public int skipped;
+    }
+
+    /**
      * Scan registry and auto-generate config files. Kept for backward compatibility.
      */
     public static int scanAndGenerateConfigs(Set<String> existingOreIds) {
@@ -231,7 +273,11 @@ public class ModdedOreScanner {
                     && !path.contains("sensor") && !path.contains("filter")
                     && !path.contains("pipe") && !path.contains("cable")
                     && !path.contains("hatch") && !path.contains("bus")
-                    && !path.contains("casing") && !path.contains("coil");
+                    && !path.contains("casing") && !path.contains("coil")
+                    // Industrial Foregoing: "ore laser base" is a machine.
+                    && !path.contains("laser")
+                    // Industrial Foregoing: raw/fermented ore meat are fluid blocks.
+                    && !path.contains("meat");
         }
 
         return false;

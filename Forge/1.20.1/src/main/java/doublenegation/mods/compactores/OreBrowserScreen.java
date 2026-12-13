@@ -49,6 +49,7 @@ public class OreBrowserScreen extends Screen {
     private String selectedMod = ALL_MODS;
     private boolean modDropdownOpen = false;
     private int dropdownX, dropdownY, dropdownW;
+    private int dropdownScroll;
     private final List<String> dropdownItems = new ArrayList<>();
 
     // Collapsible mod headers
@@ -57,9 +58,11 @@ public class OreBrowserScreen extends Screen {
     // Pending tooltip from list entries
     private List<Component> pendingListTooltip;
     private int pendingTipX, pendingTipY;
+    private int plusX, plusY, plusW, plusH;
+    private int footerTop, footerHeight, footerButtonY, footerCenterY;
 
     // Layout
-    private int panelW, panelLeft;
+    private int panelW, panelLeft, panelTop, toolbarY, listTop, listBottom;
 
     public OreBrowserScreen(OreConfigScreen parent) {
         super(Component.translatable("gui.compactores.browser.title"));
@@ -73,6 +76,7 @@ public class OreBrowserScreen extends Screen {
 
     private void buildBlockList() {
         allBlocks.clear();
+        java.util.Set<String> enabledIds = parent.getEnabledOreIds();
 
         for (var entry : ForgeRegistries.BLOCKS.getEntries()) {
             ResourceLocation blockId = entry.getKey().location();
@@ -84,7 +88,7 @@ public class OreBrowserScreen extends Screen {
             if (block == Blocks.AIR || block == Blocks.CAVE_AIR || block == Blocks.VOID_AIR) continue;
 
             boolean isOre = OreConfigScreen.isLikelyOre(block, blockId);
-            boolean enabled = parent.isOreEnabled(fullId);
+            boolean enabled = enabledIds.contains(fullId);
             if (!isOre && !enabled) continue;
 
             ItemStack stack = new ItemStack(block);
@@ -173,44 +177,52 @@ public class OreBrowserScreen extends Screen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        panelW = Math.min(420, this.width - 16);
+        panelW = Math.min(700, this.width - 24);
         panelLeft = cx - panelW / 2;
+        panelTop = 10;
+        calculateFooter(panelTop, this.height - 20);
+        int contentLeft = panelLeft + 14;
+        int contentW = panelW - 28;
         int btnH = 20;
 
-        // ── Row 1: Mod filter dropdown + Search ──
-        int filterW = Math.min(160, panelW / 3);
-        int searchW = panelW - filterW - 4;
+        toolbarY = panelTop + 48;
+        int filterW = Math.min(160, contentW / 3);
+        int searchW = contentW - filterW - 8;
 
-        modFilterBtn = addRenderableWidget(Button.builder(
-                getModFilterLabel(), b -> toggleDropdown()
-        ).bounds(panelLeft, 32, filterW, btnH).build());
-        dropdownX = panelLeft;
-        dropdownY = 32 + btnH;
+        modFilterBtn = addRenderableWidget(new ModernButton(contentLeft, toolbarY, filterW, btnH,
+                getModFilterLabel(), b -> toggleDropdown(), ModernButton.Style.SECONDARY));
+        dropdownX = contentLeft;
+        dropdownY = toolbarY + btnH;
         dropdownW = filterW;
 
-        searchBox = new EditBox(this.font, panelLeft + filterW + 4, 32, searchW, btnH,
+        searchBox = new CenteredEditBox(this.font, contentLeft + filterW + 8, toolbarY, searchW, btnH,
                 Component.translatable("gui.compactores.browser.search"));
         searchBox.setHint(Component.translatable("gui.compactores.browser.search_hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
+        searchBox.setBordered(false);
+        searchBox.setTextColor(CompactUi.TEXT);
         searchBox.setMaxLength(100);
         searchBox.setResponder(this::onSearchChanged);
         addRenderableWidget(searchBox);
 
-        // ── Block list with gradient edges ──
-        int listTop = 56;
-        int listBot = this.height - 40;
-        if (listBot > listTop + 24) {
-            blockList = new BlockListWidget(this.minecraft, this.width, listTop, listBot, 22, cx);
+        listTop = toolbarY + 28;
+        listBottom = footerTop - 4;
+        if (listBottom > listTop + 24) {
+            blockList = new BlockListWidget(this.minecraft, this.width, listTop, listBottom, 30, cx);
             addRenderableWidget(blockList);
         }
 
-        // ── Bottom: Done button ──
-        int doneW = Math.min(140, panelW / 2);
-        addRenderableWidget(Button.builder(
-                CommonComponents.GUI_DONE, b -> closeAndReturn()
-        ).bounds(cx - doneW / 2, this.height - 32, doneW, btnH).build());
+        int doneW = 140;
+        addRenderableWidget(new ModernButton(contentLeft + contentW - doneW, footerButtonY, doneW, btnH,
+                CommonComponents.GUI_DONE, b -> closeAndReturn(), ModernButton.Style.PRIMARY));
     }
-
+    private void calculateFooter(int top, int height) {
+        footerHeight = 46;
+        int panelBottom = top + height;
+        footerTop = panelBottom - footerHeight;
+        footerCenterY = footerTop + footerHeight / 2;
+        footerButtonY = CompactUi.centeredInFooter(footerTop, footerHeight, 20);
+    }
     private void onSearchChanged(String text) {
         if (!text.equals(lastSearch)) {
             lastSearch = text;
@@ -225,52 +237,73 @@ public class OreBrowserScreen extends Screen {
 
     @Override
     public void render(GuiGraphics gfx, int mx, int my, float pt) {
-        gfx.fill(0, 0, this.width, this.height, 0xC0101010);
-        int cx = this.width / 2;
+        int contentLeft = panelLeft + 14;
+        int contentW = panelW - 28;
 
-        // ── Modern header ──
-        gfx.fill(0, 0, this.width, 28, 0xC0080808);
-        gfx.fill(0, 28, this.width, 29, 0x60FFAA00);
-        gfx.fill(0, 29, this.width, 30, 0x20FFAA00);
+        // Menu: vanilla dirt texture. In-world: keep the world visible with
+        // a subtle dark tint. 1.20.1 has no native background-blur API.
+        if (this.minecraft != null && this.minecraft.level == null) this.renderDirtBackground(gfx);
+        CompactUi.backgroundSubtle(gfx, this.width, this.height);
+        CompactUi.panel(gfx, panelLeft, panelTop, panelW, this.height - 20);
 
-        gfx.drawCenteredString(this.font,
-                Component.translatable("gui.compactores.browser.title")
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                cx, 4, C_GOLD);
-
-        // Subtitle with counts
+        gfx.drawString(this.font, Component.literal("COMPACT ORES").withStyle(ChatFormatting.BOLD),
+                contentLeft, panelTop + 12, CompactUi.ACCENT, false);
+        gfx.drawString(this.font, Component.translatable("gui.compactores.browser.title"),
+                contentLeft, panelTop + 25, CompactUi.TEXT, false);
         int enabledCount = 0;
         for (BlockEntry be : filteredBlocks) if (be.enabled) enabledCount++;
-
         String stats = Component.translatable("gui.compactores.browser.result_count",
                 filteredBlocks.size(), allBlocks.size()).getString();
+        gfx.drawString(this.font, stats, contentLeft, panelTop + 38, CompactUi.MUTED, false);
         if (enabledCount > 0) {
-            stats += "  |  \u2714 " + enabledCount;
+            String on = Component.translatable("gui.compactores.config.on").getString() + ": " + enabledCount;
+            int chipW = font.width(on) + 16;
+            int chipX = panelLeft + panelW - 14 - chipW;
+            int chipY = panelTop + 10;
+            // Faint green-white attention glow behind the counter.
+            CompactUi.roundedRect(gfx, chipX - 4, chipY - 4, chipW + 8, 22, 0x126EE7A1);
+            CompactUi.roundedRect(gfx, chipX - 2, chipY - 2, chipW + 4, 18, 0x1E6EE7A1);
+            CompactUi.chipTinted(gfx, font, on, chipX, chipY, 0x246EE7A1, 0x706EE7A1, 0xFFD9FFE9);
         }
-        gfx.drawCenteredString(this.font, stats, cx, 16, C_GRAY);
 
-        // ── Modern footer ──
-        gfx.fill(0, this.height - 40, this.width, this.height, 0xC0080808);
-        gfx.fill(0, this.height - 41, this.width, this.height - 40, 0x20FFAA00);
-        gfx.fill(0, this.height - 40, this.width, this.height - 39, 0x60FFAA00);
+        if (searchBox != null) {
+            CompactUi.field(gfx, searchBox.getX() - 2, searchBox.getY() - 2,
+                    searchBox.getWidth() + 4, searchBox.getHeight() + 4, searchBox.isFocused());
+        }
+        if (blockList != null) {
+            CompactUi.card(gfx, panelLeft + 8, listTop - 4, panelW - 16,
+                    Math.max(24, listBottom - listTop + 8));
+        }
 
-        // Added count badge
+        CompactUi.divider(gfx, contentLeft, footerTop, contentW, CompactUi.BORDER_SOFT);
+        int activeNow = 0;
+        for (BlockEntry be : filteredBlocks) if (be.enabled) activeNow++;
+        String footer = Component.translatable("gui.compactores.config.enabled_count",
+                activeNow, filteredBlocks.size()).getString();
+        gfx.drawString(this.font, footer, contentLeft, footerCenterY - this.font.lineHeight / 2, CompactUi.MUTED, false);
+        plusX = plusY = plusW = plusH = 0;
         if (addedCount > 0) {
-            String badge = "+" + addedCount;
-            gfx.drawString(this.font,
-                    Component.literal(badge).withStyle(ChatFormatting.GREEN),
-                    panelLeft + panelW - font.width(badge) - 4, this.height - 32, C_GREEN);
+            plusX = contentLeft + font.width(footer) + 10;
+            plusY = footerCenterY - this.font.lineHeight / 2;
+            plusW = font.width("+" + addedCount) + 6;
+            plusH = 12;
+            gfx.drawString(this.font, Component.literal("+" + addedCount), plusX, plusY,
+                    CompactUi.SUCCESS, false);
         }
 
         pendingListTooltip = null;
         super.render(gfx, mx, my, pt);
 
-        // Render list tooltip outside scissor
         if (pendingListTooltip != null && !modDropdownOpen) {
             gfx.renderTooltip(font, pendingListTooltip, Optional.empty(), pendingTipX, pendingTipY);
         }
+        if (plusW > 0 && mx >= plusX && mx < plusX + plusW && my >= plusY && my < plusY + plusH) {
+            gfx.renderTooltip(font, java.util.List.of(
+                    Component.translatable("gui.compactores.browser.added_tooltip", addedCount)),
+                    Optional.empty(), mx, my);
+        }
+        renderButtonTooltip(gfx, modFilterBtn, "gui.compactores.oreconfig.tooltip.mod_filter", mx, my);
 
-        // Render dropdown over everything (z=400 to appear above list items)
         if (modDropdownOpen) {
             gfx.pose().pushPose();
             gfx.pose().translate(0, 0, 400);
@@ -279,44 +312,62 @@ public class OreBrowserScreen extends Screen {
         }
     }
 
+    private void renderButtonTooltip(GuiGraphics gfx, Button btn, String langKey, int mx, int my) {
+        if (btn != null && btn.isMouseOver(mx, my)) {
+            String raw = Component.translatable(langKey).getString();
+            java.util.List<Component> lines = new java.util.ArrayList<>();
+            for (String line : raw.split("\n")) lines.add(Component.literal(line));
+            gfx.renderTooltip(font, lines, Optional.empty(), mx, my);
+        }
+    }
     private void renderModDropdown(GuiGraphics gfx, int mx, int my) {
-        int itemH = 14;
-        int maxVis = Math.min(dropdownItems.size(), (this.height - dropdownY - 20) / itemH);
-        int ddH = maxVis * itemH + 4;
+        int itemH = 16;
+        int maxVis = Math.max(1, Math.min(dropdownItems.size(), (this.height - dropdownY - 20) / itemH));
+        int maxScroll = Math.max(0, dropdownItems.size() - maxVis);
+        dropdownScroll = Math.max(0, Math.min(dropdownScroll, maxScroll));
+        int ddH = maxVis * itemH + 8;
 
-        gfx.fill(dropdownX - 1, dropdownY - 1, dropdownX + dropdownW + 1, dropdownY + ddH + 1, 0xFF333333);
-        gfx.fill(dropdownX, dropdownY, dropdownX + dropdownW, dropdownY + ddH, 0xF0222222);
-
+        gfx.fill(dropdownX + 3, dropdownY + 3, dropdownX + dropdownW + 3, dropdownY + ddH + 3, 0x60000000);
+        CompactUi.roundedRect(gfx, dropdownX, dropdownY, dropdownW, ddH, CompactUi.PANEL_SOFT);
+        CompactUi.border(gfx, dropdownX, dropdownY, dropdownW, ddH, CompactUi.BORDER);
         for (int i = 0; i < maxVis; i++) {
-            String mod = dropdownItems.get(i);
-            int iy = dropdownY + 2 + i * itemH;
+            int itemIndex = i + dropdownScroll;
+            if (itemIndex >= dropdownItems.size()) break;
+            String mod = dropdownItems.get(itemIndex);
+            int iy = dropdownY + 4 + i * itemH;
             boolean hov = mx >= dropdownX && mx < dropdownX + dropdownW && my >= iy && my < iy + itemH;
-
-            if (hov) gfx.fill(dropdownX, iy, dropdownX + dropdownW, iy + itemH, 0x40FFAA00);
-
             boolean isSel = mod.equals(selectedMod);
+            if (hov) {
+                CompactUi.roundedRect(gfx, dropdownX + 3, iy, dropdownW - 6, itemH - 2,
+                        isSel ? CompactUi.ACCENT_SOFT : 0x30FFFFFF);
+            }
             String display;
             if (ALL_MODS.equals(mod)) {
                 display = Component.translatable("gui.compactores.oreconfig.all_mods_plain").getString();
             } else {
                 int cnt = 0;
                 for (BlockEntry be : allBlocks) if (be.modId.equals(mod)) cnt++;
-                display = mod + " (" + cnt + ")";
+                display = mod + "  (" + cnt + ")";
             }
-
-            int maxTxtW = dropdownW - 8;
+            int maxTxtW = dropdownW - 18;
             if (font.width(display) > maxTxtW) {
                 while (display.length() > 3 && font.width(display + "...") > maxTxtW)
                     display = display.substring(0, display.length() - 1);
                 display += "...";
             }
-
-            int color = isSel ? 0xFFFF55 : (hov ? 0xFFFFFF : 0xBBBBBB);
-            gfx.drawString(this.font, (isSel ? "\u25B6 " : "  ") + display,
-                    dropdownX + 4, iy + 2, color);
+            int color = isSel ? CompactUi.ACCENT : (hov ? CompactUi.TEXT : CompactUi.TEXT_SOFT);
+            gfx.drawString(font, (isSel ? "\u25B6 " : "   ") + display,
+                    dropdownX + 7, iy + 4, color, false);
+        }
+        if (maxScroll > 0) {
+            int trackTop = dropdownY + 6;
+            int trackH = ddH - 12;
+            int barH = Math.max(10, trackH * maxVis / dropdownItems.size());
+            int barY = trackTop + (trackH - barH) * dropdownScroll / maxScroll;
+            gfx.fill(dropdownX + dropdownW - 4, trackTop, dropdownX + dropdownW - 2, trackTop + trackH, 0x40151A26);
+            gfx.fill(dropdownX + dropdownW - 4, barY, dropdownX + dropdownW - 2, barY + barH, CompactUi.ACCENT);
         }
     }
-
     /* ═══════════════════════════════════════════════════════════════════
      *  MOUSE HANDLING (dropdown intercept)
      * ═══════════════════════════════════════════════════════════════════ */
@@ -324,7 +375,7 @@ public class OreBrowserScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (modDropdownOpen) {
-            int itemH = 14;
+            int itemH = 16;
             int maxVis = Math.min(dropdownItems.size(), (this.height - dropdownY - 20) / itemH);
             int ddH = maxVis * itemH + 4;
 
@@ -416,28 +467,20 @@ public class OreBrowserScreen extends Screen {
         @Override
         public void render(GuiGraphics gfx, int mx, int my, float pt) {
             super.render(gfx, mx, my, pt);
-            int w = OreBrowserScreen.this.width;
-            // Gradient fade at top edge (12px)
-            for (int i = 0; i < 12; i++) {
-                int a = (int)(200 * (1.0f - (float)i / 12));
-                gfx.fill(0, this.y0 + i, w, this.y0 + i + 1, (a << 24) | 0x101010);
+            if (filteredBlocks.isEmpty()) {
+                int cx = OreBrowserScreen.this.width / 2;
+                gfx.drawCenteredString(font, Component.translatable("gui.compactores.ui.empty"),
+                        cx, this.y0 + 34, CompactUi.TEXT_SOFT);
+                gfx.drawCenteredString(font, Component.translatable("gui.compactores.ui.empty_hint"),
+                        cx, this.y0 + 50, CompactUi.MUTED);
             }
-            // Gradient fade at bottom edge (12px)
-            for (int i = 0; i < 12; i++) {
-                int a = (int)(200 * ((float)(i + 1) / 12));
-                gfx.fill(0, this.y1 - 12 + i, w, this.y1 - 12 + i + 1, (a << 24) | 0x101010);
-            }
-            // Accent border lines
-            gfx.fill(0, this.y0, w, this.y0 + 1, 0x50FFAA00);
-            gfx.fill(0, this.y1 - 1, w, this.y1, 0x50FFAA00);
         }
 
         @Override
-        public int getRowWidth() { return Math.min(390, this.width - 20); }
+        public int getRowWidth() { return Math.min(660, this.width - 24); }
 
         @Override
-        protected int getScrollbarPosition() { return centerX + getRowWidth() / 2 + 4; }
-
+        protected int getScrollbarPosition() { return centerX + getRowWidth() / 2 + 6; }
         @OnlyIn(Dist.CLIENT)
         private class BlockRow extends ObjectSelectionList.Entry<BlockRow> {
             private final BlockEntry entry;
@@ -452,83 +495,57 @@ public class OreBrowserScreen extends Screen {
             public void render(GuiGraphics gfx, int idx, int top, int left,
                                int width, int height, int mx, int my, boolean hov, float pt) {
 
-                // ── Mod group header ──
                 if (entry == null && modHeader != null) {
-                    boolean collapsed = collapsedMods.contains(modHeader);
-                    gfx.fill(left, top, left + width, top + height, 0x30FFAA00);
-                    gfx.fill(left, top + height - 1, left + width, top + height, 0x40FFAA00);
-
+                    CompactUi.roundedRect(gfx, left, top + 1, width, height - 2, CompactUi.CARD);
+                    gfx.fill(left, top + 2, left + 3, top + height - 2, CompactUi.ACCENT);
                     int modCount = 0, modEnabled = 0;
                     for (BlockEntry be : filteredBlocks) {
                         if (be.modId.equals(modHeader)) { modCount++; if (be.enabled) modEnabled++; }
                     }
+                    boolean collapsed = collapsedMods.contains(modHeader);
                     String arrow = collapsed ? "\u25B6" : "\u25BC";
-                    String label = arrow + " " + modHeader + "  (" + modEnabled + "/" + modCount + ")";
-                    gfx.drawString(font,
-                            Component.literal(label).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                            left + 4, top + (height - 8) / 2, C_GOLD);
+                    gfx.drawString(font, Component.literal(arrow + "  " + modHeader)
+                            .withStyle(ChatFormatting.BOLD), left + 10, top + (height - 8) / 2,
+                            CompactUi.TEXT, false);
+                    CompactUi.chip(gfx, font, modEnabled + " / " + modCount,
+                            left + width - font.width(modEnabled + " / " + modCount) - 20,
+                            top + (height - 14) / 2, CompactUi.ACCENT);
                     return;
                 }
 
                 if (entry == null) return;
 
-                // ── Block entry row ──
-                int bg;
-                if (hov) {
-                    bg = 0x40FFFFFF;
-                } else if (entry.enabled) {
-                    bg = 0x20005500;
-                } else {
-                    bg = idx % 2 == 0 ? 0x12FFFFFF : 0x08FFFFFF;
+                int rowBase = entry.enabled ? CompactUi.CARD : CompactUi.PANEL_SOFT;
+                CompactUi.roundedRect(gfx, left, top + 1, width, height - 2,
+                        CompactUi.blend(rowBase, CompactUi.CARD_HOVER, hov ? 0.9f : 0f));
+                CompactUi.border(gfx, left, top + 1, width, height - 2,
+                        hov ? CompactUi.BORDER : CompactUi.BORDER_SOFT);
+                int accentColor = entry.enabled ? CompactUi.ACCENT : CompactUi.BORDER;
+                gfx.fill(left + 1, top + 4, left + 3, top + height - 4, accentColor);
+
+                int iconX = left + 8;
+                CompactUi.renderCenteredItem(gfx, entry.icon, iconX, top, height);
+                int textX = iconX + 22;
+                String state = entry.enabled
+                        ? Component.translatable("gui.compactores.common.enabled").getString()
+                        : Component.translatable("gui.compactores.common.disabled").getString();
+                int statusW = font.width(state) + 12;
+                int statusX = left + width - statusW - 24;
+                int maxNameW = Math.max(0, statusX - textX - 8);
+
+                gfx.drawString(font, CompactUi.fitText(font, entry.name.getString(), maxNameW),
+                        textX, top + 4, entry.enabled ? CompactUi.TEXT : CompactUi.TEXT_SOFT, false);
+
+                CompactOre browserOre = CompactOreRegistry.getOreByBaseBlock(entry.fullId);
+                CompactUi.drawOreMetadata(gfx, font, entry.fullId, browserOre,
+                        textX, top + 16, statusX - 8);
+
+                if (!state.isEmpty()) {
+                    CompactUi.chipTinted(gfx, font, state, statusX,
+                            top + 4, entry.enabled ? 0x286EE7A1 : 0x28FF6E6E,
+                            entry.enabled ? 0x806EE7A1 : 0x80FF6E6E,
+                            entry.enabled ? 0xFF9CF0BE : 0xFFFF9292);
                 }
-                gfx.fill(left, top, left + width, top + height, bg);
-
-                // Left accent bar
-                int accentColor = entry.enabled ? 0xC055FF55 : (entry.isOre ? 0xC0FFAA00 : 0x30FFFFFF);
-                gfx.fill(left, top, left + 2, top + height, accentColor);
-
-                // Status icon
-                if (entry.enabled) {
-                    gfx.drawString(font, "\u2714", left + 4, top + 6, 0xFF55FF55);
-                } else if (entry.isOre) {
-                    gfx.drawString(font, "\u25C6", left + 4, top + 6, 0xFFFFAA00);
-                }
-
-                // Block icon
-                int iconX = left + 14;
-                int iconY = top + 3;
-                if (!entry.icon.isEmpty()) {
-                    gfx.renderItem(entry.icon, iconX, iconY);
-                }
-
-                // Block name
-                int textX = iconX + 20;
-                ChatFormatting nameFmt = entry.enabled ? ChatFormatting.GREEN
-                        : (entry.isOre ? ChatFormatting.WHITE : ChatFormatting.GRAY);
-                gfx.drawString(font, entry.name.copy().withStyle(nameFmt),
-                        textX, top + 2, C_WHITE);
-
-                // Block ID (second line)
-                String shortId = entry.fullId;
-                Component idComp = Component.literal(shortId).withStyle(ChatFormatting.DARK_GRAY);
-                gfx.drawString(font, idComp, textX, top + 12, 0x666666);
-
-                // Mod badge (right side)
-                String modBadge = "[" + entry.modId + "]";
-                int modW = font.width(modBadge);
-                gfx.drawString(font, modBadge, left + width - modW - 2, top + 6, 0x555555);
-
-                // ORE tag for unselected ore blocks
-                if (entry.isOre && !entry.enabled) {
-                    String oreTag = "ORE";
-                    int tagW = font.width(oreTag);
-                    int tagX = left + width - modW - tagW - 8;
-                    gfx.drawString(font,
-                            Component.literal(oreTag).withStyle(ChatFormatting.GOLD),
-                            tagX, top + 6, C_GOLD);
-                }
-
-                // ── Tooltip (set pending, rendered outside scissor) ──
                 if (hov && mx >= left && mx <= left + width && my >= top && my <= top + height) {
                     List<Component> tips = new ArrayList<>();
                     tips.add(entry.name.copy().withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));

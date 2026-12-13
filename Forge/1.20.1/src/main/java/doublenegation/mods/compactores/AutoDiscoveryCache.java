@@ -1,39 +1,42 @@
 package doublenegation.mods.compactores;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import doublenegation.mods.compactores.cachedb.CacheJson;
+import doublenegation.mods.compactores.cachedb.DbModel;
+import doublenegation.mods.compactores.cachedb.ModChangeSet;
+import doublenegation.mods.compactores.cachedb.OreDatabase;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.io.IOException;
 import java.lang.reflect.Type;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 /**
- * Simple JSON-based persistent cache for auto-discovered modded ore block IDs.
+ * Compatibility facade over {@link OreDatabase}.
  * <p>
- * This solves the fundamental Forge limitation: we can't know about all modded ores
- * during registration (other mods may not have registered yet), and tags aren't
- * available until world load. So we scan AFTER registration (in commonSetup) and
- * cache results for the NEXT game launch when DeferredRegister can use them.
+ * Historically this class owned {@code _auto_discovered.json} and a mod
+ * fingerprint file. Those responsibilities now live in the incremental,
+ * versioned database under {@code config/compactores/db} so there is a single
+ * cache system. The public API is preserved because the rest of the mod (and
+ * the resource-pack pipeline) depends on it.
  * <p>
- * File: config/compactores/_auto_discovered.json
+ * The disabled-ore list ({@code _disabled.json}) is user configuration, not
+ * cache, so it stays a separate atomically-written file and is never pruned
+ * when a mod disappears.
  */
 public class AutoDiscoveryCache {
 
     private static final Logger LOGGER = LogManager.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Type LIST_TYPE = new TypeToken<List<OreEntry>>() {}.getType();
 
-    /**
-     * A single discovered ore entry.
-     * Uses public fields for Gson serialization (records may not work with all Gson versions).
-     */
+    /** A single discovered ore entry. Public fields for Gson compatibility. */
     public static class OreEntry {
         public String blockId;      // e.g. "mekanism:tin_ore"
         public String oreTexture;   // e.g. "mekanism:block/tin_ore"
@@ -48,48 +51,52 @@ public class AutoDiscoveryCache {
         }
     }
 
-    private static Path getCachePath() {
-        return FMLPaths.CONFIGDIR.get().resolve("compactores").resolve("_auto_discovered.json");
-    }
+    // ── Auto-discovered ores (backed by the database) ──────────────────
 
     /**
-     * Load auto-discovered ore entries from the JSON cache file.
-     * Returns an empty list if the file doesn't exist or is corrupt.
+     * Load all active (present) auto-discovered ore entries from the database.
+     * Entries from removed mods are kept on disk but not returned.
      */
     public static List<OreEntry> load() {
-        Path path = getCachePath();
-        if (!Files.exists(path)) {
-            LOGGER.debug("No auto-discovery cache found at {}", path);
-            return Collections.emptyList();
+        OreDatabase db = OreDatabase.get();
+        List<DbModel.OreRecord> records = db.getActiveOres();
+        List<OreEntry> entries = new ArrayList<>(records.size());
+        for (DbModel.OreRecord record : records) {
+            entries.add(new OreEntry(record.blockId, record.oreTexture, record.rockTexture));
         }
-        try {
-            String json = Files.readString(path);
-            List<OreEntry> entries = GSON.fromJson(json, LIST_TYPE);
-            if (entries != null && !entries.isEmpty()) {
-                LOGGER.info("Compact Ores: Loaded {} auto-discovered ores from cache", entries.size());
-                return entries;
-            }
-        } catch (Exception e) {
-            LOGGER.warn("Failed to read auto-discovery cache (will re-scan): {}", e.getMessage());
-        }
-        return Collections.emptyList();
+        LOGGER.info("Auto-discovery database: {} active ores ({} total, {} absent)",
+                entries.size(), db.getTotalOreCount(), db.getAbsentOreCount());
+        return entries;
     }
 
     /**
-     * Save auto-discovered ore entries to the JSON cache file.
-     * Overwrites any previous cache.
+     * Replace the active ore snapshot. Kept for API compatibility; the normal
+     * startup path updates the database directly.
      */
     public static void save(List<OreEntry> entries) {
-        Path path = getCachePath();
-        try {
-            Files.createDirectories(path.getParent());
-            String json = GSON.toJson(entries, LIST_TYPE);
-            Files.writeString(path, json);
-            LOGGER.info("Compact Ores: Saved {} auto-discovered ores to cache", entries.size());
-        } catch (IOException e) {
-            LOGGER.error("Failed to write auto-discovery cache", e);
+        long now = System.currentTimeMillis();
+        List<DbModel.OreRecord> records = new ArrayList<>();
+        if (entries != null) {
+            for (OreEntry entry : entries) {
+                if (entry == null || entry.blockId == null) continue;
+                DbModel.OreRecord record = new DbModel.OreRecord();
+                record.blockId = entry.blockId;
+                record.modId = OreDatabase.namespaceOf(entry.blockId);
+                record.oreTexture = entry.oreTexture;
+                record.rockTexture = entry.rockTexture;
+                record.source = "legacy_save";
+                record.present = true;
+                record.lastSeen = now;
+                records.add(record);
+            }
         }
+        OreDatabase db = OreDatabase.get();
+        db.replaceActiveOres(records);
+        if (!db.save()) LOGGER.error("Auto-discovery database save FAILED");
+        else LOGGER.info("Auto-discovery database: saved {} active ores", records.size());
     }
+
+    // ── Disabled-ore user settings ─────────────────────────────────────
 
     private static final Type STRING_SET_TYPE = new TypeToken<Set<String>>() {}.getType();
 
@@ -103,26 +110,16 @@ public class AutoDiscoveryCache {
      * launch; otherwise a disabled ore reappears after every restart.
      */
     public static Set<String> loadDisabled() {
-        Path path = getDisabledPath();
-        if (!Files.exists(path)) return Collections.emptySet();
-        try {
-            Set<String> ids = GSON.fromJson(Files.readString(path), STRING_SET_TYPE);
-            return ids != null ? new LinkedHashSet<>(ids) : Collections.emptySet();
-        } catch (Exception e) {
-            LOGGER.warn("Failed to read disabled-ore list: {}", e.getMessage());
-            return Collections.emptySet();
-        }
+        Set<String> ids = CacheJson.read(getDisabledPath(), STRING_SET_TYPE,
+                () -> new LinkedHashSet<String>());
+        return ids != null ? new LinkedHashSet<>(ids) : new LinkedHashSet<>();
     }
 
-    public static void saveDisabled(Set<String> ids) {
-        Path path = getDisabledPath();
-        try {
-            Files.createDirectories(path.getParent());
-            Files.writeString(path, GSON.toJson(ids, STRING_SET_TYPE));
-            LOGGER.info("Compact Ores: Saved {} disabled ores", ids.size());
-        } catch (IOException e) {
-            LOGGER.error("Failed to write disabled-ore list", e);
-        }
+    public static boolean saveDisabled(Set<String> ids) {
+        boolean ok = CacheJson.write(getDisabledPath(), ids);
+        if (ok) LOGGER.info("Saved {} disabled ores", ids.size());
+        else LOGGER.error("Failed to save {} disabled ores", ids.size());
+        return ok;
     }
 
     /**
@@ -146,108 +143,44 @@ public class AutoDiscoveryCache {
         );
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //  MOD FINGERPRINT — detect new/updated mods at game start
-    // ═══════════════════════════════════════════════════════════════════
-
-    private static final Type MAP_TYPE = new TypeToken<Map<String, String>>() {}.getType();
-
-    private static Path getFingerprintPath() {
-        return FMLPaths.CONFIGDIR.get().resolve("compactores").resolve("_mod_fingerprint.json");
-    }
+    // ── Mod fingerprint (backed by the database) ───────────────────────
 
     /**
-     * Build a fingerprint of all currently loaded mods: {modId → version}.
+     * Build a fingerprint of all currently loaded mods: {modId -> version}.
      * Excludes minecraft, forge, and our own mod.
      */
     public static Map<String, String> buildCurrentFingerprint() {
-        Map<String, String> fp = new TreeMap<>();
+        Map<String, String> fingerprint = new TreeMap<>();
         for (var modInfo : ModList.get().getMods()) {
             String id = modInfo.getModId();
             if ("minecraft".equals(id) || "forge".equals(id) || CompactOres.MOD_ID.equals(id)) continue;
-            fp.put(id, modInfo.getVersion().toString());
+            fingerprint.put(id, modInfo.getVersion().toString());
         }
-        return fp;
+        return fingerprint;
     }
 
-    /**
-     * Load saved mod fingerprint from disk.
-     * Returns empty map if file doesn't exist.
-     */
+    /** Saved mod -> version map from the database startup snapshot. */
     public static Map<String, String> loadModFingerprint() {
-        Path path = getFingerprintPath();
-        if (!Files.exists(path)) return Collections.emptyMap();
-        try {
-            String json = Files.readString(path);
-            Map<String, String> fp = GSON.fromJson(json, MAP_TYPE);
-            return fp != null ? fp : Collections.emptyMap();
-        } catch (Exception e) {
-            LOGGER.warn("Failed to read mod fingerprint: {}", e.getMessage());
-            return Collections.emptyMap();
-        }
+        return OreDatabase.get().getSavedModVersions();
     }
 
-    /**
-     * Save current mod fingerprint to disk.
-     */
+    /** Update saved mod versions (API compatibility). */
     public static void saveModFingerprint(Map<String, String> fingerprint) {
-        Path path = getFingerprintPath();
-        try {
-            Files.createDirectories(path.getParent());
-            Files.writeString(path, GSON.toJson(fingerprint, MAP_TYPE));
-            LOGGER.info("Compact Ores: Saved mod fingerprint ({} mods)", fingerprint.size());
-        } catch (IOException e) {
-            LOGGER.error("Failed to write mod fingerprint", e);
-        }
+        OreDatabase db = OreDatabase.get();
+        db.applyModVersions(fingerprint);
+        if (!db.save()) LOGGER.error("Mod fingerprint save FAILED");
     }
 
     /**
-     * Compare current mod list with saved fingerprint.
-     * Returns a result describing what changed.
+     * Compare current mod list with saved database.
      */
     public static ModChangeResult checkModsChanged() {
-        Map<String, String> saved = loadModFingerprint();
-        Map<String, String> current = buildCurrentFingerprint();
-
-        if (saved.isEmpty()) {
-            // First run — no previous fingerprint
-            return new ModChangeResult(true, current.size(), 0, 0, "first_run");
-        }
-
-        List<String> added = new ArrayList<>();
-        List<String> updated = new ArrayList<>();
-        List<String> removed = new ArrayList<>();
-
-        for (var entry : current.entrySet()) {
-            String savedVer = saved.get(entry.getKey());
-            if (savedVer == null) {
-                added.add(entry.getKey());
-            } else if (!savedVer.equals(entry.getValue())) {
-                updated.add(entry.getKey());
-            }
-        }
-        for (String id : saved.keySet()) {
-            if (!current.containsKey(id)) {
-                removed.add(id);
-            }
-        }
-
-        boolean changed = !added.isEmpty() || !updated.isEmpty() || !removed.isEmpty();
-        String reason = changed
-                ? String.format("+%d new, ~%d updated, -%d removed", added.size(), updated.size(), removed.size())
-                : "no_changes";
-
-        ModChangeResult result = new ModChangeResult(changed, added.size(), updated.size(), removed.size(), reason);
-        if (changed) {
-            LOGGER.info("Compact Ores: Mod list changed! {}", reason);
-            for (String id : added)   LOGGER.info("  NEW MOD: {} ({})", id, current.get(id));
-            for (String id : updated) LOGGER.info("  UPDATED: {} ({} → {})", id, saved.get(id), current.get(id));
-            for (String id : removed) LOGGER.info("  REMOVED: {}", id);
-        }
-        return result;
+        ModChangeSet changes = OreDatabase.get().detectModChanges();
+        return new ModChangeResult(changes.changed(), changes.addedCount(),
+                changes.updatedCount(), changes.removedCount(), changes.describe());
     }
 
-    /** Result of mod fingerprint comparison */
+    /** Result of mod fingerprint comparison. */
     public static class ModChangeResult {
         public final boolean changed;
         public final int addedCount;

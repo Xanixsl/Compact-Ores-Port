@@ -1,7 +1,8 @@
 package doublenegation.mods.compactores.config;
 
-import doublenegation.mods.compactores.AutoDiscoveryCache;
 import doublenegation.mods.compactores.CompactOre;
+import doublenegation.mods.compactores.CompactOres;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.apache.logging.log4j.LogManager;
@@ -57,7 +58,6 @@ public class ConfigLoader {
         // Build ores
         List<CompactOre> result = new ArrayList<>();
         Set<String> seenOres = new HashSet<>();
-        Set<String> disabled = AutoDiscoveryCache.loadDisabled();
 
         for (ConfigFile cf : configFiles) {
             Map<String, Object> localConfig = cf.getLocalConfig();
@@ -71,12 +71,6 @@ public class ConfigLoader {
                     continue;
                 }
 
-                if (disabled.contains(oreId)) {
-                    LOGGER.debug("Skipping disabled ore: {}", oreId);
-                    seenOres.add(oreId);
-                    continue;
-                }
-
                 // Check if the mod is loaded
                 String modId = oreId.contains(":") ? oreId.substring(0, oreId.indexOf(':')) : "minecraft";
                 if (!"minecraft".equals(modId) && !ModList.get().isLoaded(modId)) {
@@ -86,18 +80,32 @@ public class ConfigLoader {
 
                 seenOres.add(oreId);
 
-                OreBuilder builder = new OreBuilder(oreId);
+                // Guard against invalid TOML section keys. A malformed resource
+                // location must never abort the whole config load.
+                if (ResourceLocation.tryParse(oreId) == null) {
+                    LOGGER.warn("Skipping ore '{}' in {} - invalid resource location", oreId, cf.getFileName());
+                    continue;
+                }
 
-                // Apply global settings
-                applyGlobal(builder, globalSettings);
-                // Apply local settings
-                applyLocal(builder, localConfig, cf.getFileName());
-                // Apply per-ore settings
-                applyOre(builder, oreConfig, cf.getFileName());
+                try {
+                    OreBuilder builder = new OreBuilder(oreId);
 
-                CompactOre ore = builder.build();
-                result.add(ore);
-                LOGGER.debug("Loaded compact ore: {}", ore);
+                    // Apply global settings
+                    applyGlobal(builder, globalSettings);
+                    // Apply local settings
+                    applyLocal(builder, localConfig, cf.getFileName());
+                    // Apply per-ore settings
+                    applyOre(builder, oreConfig, cf.getFileName());
+
+                    CompactOre ore = builder.build();
+                    result.add(ore);
+                    LOGGER.debug("Loaded compact ore: {}", ore);
+                } catch (Exception e) {
+                    // A malformed value (bad number/boolean, etc.) must not crash
+                    // the load; log the offending ore and move on.
+                    LOGGER.warn("Skipping ore '{}' in {} - invalid config: {}",
+                            oreId, cf.getFileName(), e.toString());
+                }
             }
         }
 
